@@ -1,24 +1,24 @@
 {
  "url": "https://issued-embassy-corrected-issued.trycloudflare.com",
- "seq": 25,
- "frames": 25,
- "polls": 25,
+ "seq": 53,
+ "frames": 53,
+ "polls": 53,
  "not_modified": 0,
  "input_puts": 1,
- "remaining": 3103,
- "note": "frame 25 (150337 B)",
+ "remaining": 3052,
+ "note": "frame 53 (150337 B)",
  "bad_input": 0,
  "viewer": {
-  "kbd": 10,
-  "ok": 45,
+  "kbd": 11,
+  "ok": 47,
   "bad": 0,
   "q": 0,
   "fp": "807c9725",
-  "focusKeys": false,
+  "focusKeys": true,
   "lastErr": "-",
   "w": 691,
   "h": 590,
   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KH"
  },
- "uptime": 151
+ "uptime": 172
 }
