@@ -44,11 +44,15 @@ start_websockify() {
 start_websockify
 start_desktop
 
-sleep 2
+sleep 3
+for _ in 1 2 3 4 5; do
+  pgrep -f "websockify.*:${WEB_PORT}" >/dev/null && break
+  sleep 1
+done
 if ! pgrep -f "websockify.*:${WEB_PORT}" >/dev/null; then
   echo "PERINGATAN: websockify gagal start, lihat $LOG_DIR/websockify.log"
 fi
-if ! pgrep -f "desktop --host 127.0.0.1 --port ${RFB_PORT}" >/dev/null; then
+if ! pgrep -f "python3 -m desktop --host 127.0.0.1 --port ${RFB_PORT}" >/dev/null; then
   echo "PERINGATAN: server desktop gagal start, lihat $LOG_DIR/desktop.log"
 fi
 
@@ -58,7 +62,7 @@ echo "Buka: /vnc.html?autoconnect=true&resize=scale&reconnect=true&reconnect_del
 # supervisor: jaga proses tetap hidup
 while true; do
   sleep 20
-  if ! pgrep -f "desktop --host 127.0.0.1 --port ${RFB_PORT}" >/dev/null; then
+  if ! pgrep -f "python3 -m desktop --host 127.0.0.1 --port ${RFB_PORT}" >/dev/null; then
     echo "server desktop mati, restart ..."
     start_desktop
   fi
