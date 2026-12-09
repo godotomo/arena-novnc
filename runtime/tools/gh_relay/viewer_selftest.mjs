@@ -59,6 +59,10 @@ def("location", { hash: "#k=" + keyHex });
 def("document", doc);
 def("fetch", fakeFetch);
 def("Image", class { set src(_v) { setTimeout(() => this.onload && this.onload(), 0); } });
+def("window", { addEventListener() {} });
+def("navigator", { userAgent: "selftest" });
+def("innerWidth", 1280);
+def("innerHeight", 800);
 def("setInterval", (fn) => { intervals.push(fn); return intervals.length; });
 
 new Function(code)();
