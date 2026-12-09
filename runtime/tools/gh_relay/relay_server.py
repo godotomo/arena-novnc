@@ -502,7 +502,10 @@ def input_flusher():
         digest = hashlib.sha256(blob).hexdigest()
         STATE["input_digest"] = digest
         STATE["input_queue"] = len(PENDING)
-        if not put_file("in.bin", blob, "input dari viewer"):
+        # GitHub raw dapat mentranskode byte biner kecil sebagai teks.
+        # ASCII Base64 menjaga ciphertext tetap identik di setiap hop.
+        wire = b"v1:" + base64.b64encode(blob)
+        if not put_file("in.bin", wire, "input dari viewer"):
             STATE["note"] = "input gagal ditulis; mencoba lagi"
             STOP.wait(2)
             continue
@@ -511,12 +514,15 @@ def input_flusher():
         while not STOP.wait(0.8):
             code, body, _ = get_file("ack.txt")
             STATE["ack_http"] = code
-            STATE["ack_digest"] = body.decode("ascii", "ignore").strip()[:64] if code == 200 else ""
-            if code == 200 and STATE["ack_digest"] == digest:
+            ack = body.decode("ascii", "ignore").strip() if code == 200 else ""
+            STATE["ack_digest"] = ack
+            if ack in ("ok:" + digest, "bad:" + digest):
                 with LOCK:
                     if PENDING and PENDING[0] == blob:
                         PENDING.pop(0)
-                STATE["note"] = "input diterapkan"
+                STATE["note"] = "input diterapkan" if ack.startswith("ok:") else "input ditolak bridge"
+                if ack.startswith("bad:"):
+                    STATE["bridge_rejected"] = STATE.get("bridge_rejected", 0) + 1
                 break
 
 
@@ -556,7 +562,7 @@ def status_loop():
             "bad_input": STATE.get("bad_input", 0),
             "input_digest": STATE.get("input_digest"), "ack_digest": STATE.get("ack_digest"),
             "ack_http": STATE.get("ack_http"), "input_queue": len(PENDING),
-            "probe": STATE.get("probe"),
+            "probe": STATE.get("probe"), "bridge_rejected": STATE.get("bridge_rejected", 0),
             "viewer": STATE.get("viewer"),
             "uptime": round(time.time() - STATE["started"]),
         }

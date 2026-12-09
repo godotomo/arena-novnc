@@ -319,8 +319,13 @@ def main():
             # --- input dari browser ---
             code, body, in_etag = bus.get("in.bin", in_etag)
             if code == 200 and body:
+                blob = None
+                input_ok = False
                 try:
-                    iv, ct = body[:12], body[12:]
+                    if not body.startswith(b"v1:"):
+                        raise ValueError("format input tidak didukung")
+                    blob = base64.b64decode(body[3:], validate=True)
+                    iv, ct = blob[:12], blob[12:]
                     payload = json.loads(gcm.decrypt(iv, ct, None).decode())
                     evs = apply_events(bridge, payload.get("e", []))
                     stats["inputs"] += len(evs)
@@ -329,10 +334,12 @@ def main():
                     np_ = sum(1 for e in evs if e[0] == "p")
                     log("input diterapkan: %d event (%d tombol, %d pointer)"
                         % (len(evs), nk, np_))
+                    input_ok = True
                 except Exception as exc:
                     log("input tidak bisa diproses (diabaikan):", exc)
                 # Konfirmasi juga blob yang tidak sah agar antrean tidak macet.
-                ack = hashlib.sha256(body).hexdigest().encode()
+                digest = hashlib.sha256(blob).hexdigest() if blob is not None else "invalid"
+                ack = (("ok:" if input_ok else "bad:") + digest).encode()
                 while not bus.put("ack.txt", ack, "konfirmasi input"):
                     log("konfirmasi input gagal; mencoba lagi")
                     time.sleep(2)

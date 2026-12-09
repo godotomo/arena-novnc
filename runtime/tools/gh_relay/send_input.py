@@ -7,6 +7,7 @@ Event dikemas & dienkripsi persis seperti viewer browser, lalu ditulis ke
 ``in.bin`` di branch ``bus``.
 """
 import argparse
+import base64
 import json
 import os
 import sys
@@ -52,7 +53,7 @@ def main():
     iv = os.urandom(12)
     blob = iv + gcm.encrypt(iv, json.dumps({"e": evs}).encode(), None)
     bus = Bus(args.repo, args.branch, env_token())
-    ok = bus.put("in.bin", blob, "input uji")
+    ok = bus.put("in.bin", b"v1:" + base64.b64encode(blob), "input uji")
     print("terkirim" if ok else "gagal", len(evs), "event", len(blob), "byte")
     return 0 if ok else 1
 

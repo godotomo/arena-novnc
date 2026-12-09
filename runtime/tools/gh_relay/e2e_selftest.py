@@ -77,19 +77,19 @@ try:
     # Tidak boleh menimpa batch pertama sebelum ACK.
     end = time.monotonic() + 10
     while not written and time.monotonic() < end: time.sleep(.05)
-    assert written == [blobs[0]], 'batch pertama hilang'
+    assert written == [b'v1:' + base64.b64encode(blobs[0])], 'batch pertama hilang'
     time.sleep(1)
-    assert written == [blobs[0]], 'batch ditimpa sebelum ACK'
+    assert written == [b'v1:' + base64.b64encode(blobs[0])], 'batch ditimpa sebelum ACK'
     for blob in blobs:
         end = time.monotonic() + 10
         while time.monotonic() < end:
             with lock: current = bus.get('in.bin')
-            if current == blob: break
+            if current == b'v1:' + base64.b64encode(blob): break
             time.sleep(.05)
         else: raise AssertionError('batch tidak muncul')
         events = json.loads(aes.decrypt(blob[:12], blob[12:], None))['e']
         assert len(apply_events(bridge, events)) == len(events)-1
-        put('ack.txt', hashlib.sha256(blob).hexdigest().encode(), '')
+        put('ack.txt', ('ok:' + hashlib.sha256(blob).hexdigest()).encode(), '')
     end = time.monotonic() + 10
     while not marker.exists() and time.monotonic() < end: time.sleep(.05)
     assert marker.read_text() == 'relay_e2e_ok', 'terminal tidak menerima perintah'
