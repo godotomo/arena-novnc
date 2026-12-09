@@ -1,11 +1,7 @@
 {
- "url": "https://url-pts-impressive-geo.trycloudflare.com",
- "seq": 0,
- "frames": 0,
- "polls": 0,
- "not_modified": 0,
- "input_puts": 0,
- "remaining": 4852,
- "note": "booting",
- "uptime": 108
+ "url": "https://base-aircraft-giants-judgment.trycloudflare.com",
+ "selftest": true,
+ "branch": "bus",
+ "started": "2026-12-09T11:19:39Z",
+ "minutes": 350.0
 }
