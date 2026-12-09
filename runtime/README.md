@@ -42,6 +42,26 @@ Hasil uji terakhir (2026-12-09): handshake RFB, ServerInit 1440x900, frame
 penuh ≈73 ms / ≈200 KB, ketikan per karakter ≈60 ms, drag jendela OK,
 navigasi Files + Viewer OK, HTTP `GET /vnc.html` 200 dan `GET /` 200.
 
+## Cloudflared (akses publik)
+
+```bash
+bash runtime/setup.sh        # unduh cloudflared 2026.10.3 dari paket npm
+bash runtime/cloudflared.sh  # quick tunnel + cetak URL trycloudflare
+```
+
+`start.sh` sudah menjalankan tunnel otomatis saat startup (dan mengulanginya
+maks. sekali per 5 menit). **Di sandbox ini tunnel selalu gagal**:
+
+```
+failed to request quick Tunnel: Post "https://api.trycloudflare.com/tunnel": EOF
+```
+
+Sebabnya allowlist egress per-SNI: `api.trycloudflare.com` dan
+`*.argotunnel.com` diblokir (TCP connect jalan, TLS langsung ditutup), sementara
+`pypi.org`/`api.github.com`/`registry.npmjs.org` lolos. Jadi cloudflared hanya
+akan berfungsi kalau repo ini dijalankan di mesin dengan internet terbuka.
+Untuk akses dari luar di sandbox ini, pakai preview platform port 6080.
+
 ## Pintasan
 
 | Aksi | Cara |

@@ -50,6 +50,39 @@ else
   echo "      font sudah ada"
 fi
 
+echo "[4/4] cloudflared (dari paket npm; rilis GitHub diblokir di sandbox ini) ..."
+if [ ! -x "$VENDOR/bin/cloudflared" ]; then
+  tmp="$(mktemp -d)"
+  mkdir -p "$VENDOR/bin"
+  python3 - "$tmp" <<'CFPY'
+import io, json, os, sys, tarfile, urllib.request
+
+tmp = sys.argv[1]
+pkg = "@vibelet/cloudflared-linux-x64"   # membundel binary cloudflared linux-x64
+url = "https://registry.npmjs.org/" + pkg.replace("/", "%2f") + "/latest"
+meta = json.load(urllib.request.urlopen(url, timeout=60))
+tgz = meta["dist"]["tarball"]
+print("      mengambil", tgz)
+data = urllib.request.urlopen(tgz, timeout=600).read()
+with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tf:
+    for member in tf.getmembers():
+        if member.name.endswith("/cloudflared") and member.isfile():
+            with open(os.path.join(tmp, "cloudflared"), "wb") as out:
+                out.write(tf.extractfile(member).read())
+            break
+CFPY
+  cp "$tmp/cloudflared" "$VENDOR/bin/cloudflared"
+  chmod +x "$VENDOR/bin/cloudflared"
+  rm -rf "$tmp"
+fi
+if [ -x "$VENDOR/bin/cloudflared" ]; then
+  echo "      $("$VENDOR/bin/cloudflared" --version 2>/dev/null)"
+  mkdir -p "$HOME/local/bin"
+  cp -f "$VENDOR/bin/cloudflared" "$HOME/local/bin/cloudflared"
+else
+  echo "      PERINGATAN: cloudflared gagal diunduh"
+fi
+
 # Halaman root -> redirect ke noVNC (Langkah 7 SKILL.md)
 cat > "$VENDOR/novnc/index.html" <<'HTML'
 <!DOCTYPE html>

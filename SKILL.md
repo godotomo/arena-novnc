@@ -16,6 +16,7 @@ dipakai apa adanya** karena lingkungannya berbeda dari prasyarat di atas:
 | `apt-get` ke `deb.debian.org` (Langkah 1) | **diblokir** — hanya `pypi.org`, `registry.npmjs.org`, `github.com`, `codeload.github.com`, `api.github.com` yang terbuka |
 | Chrome dari `dl.google.com` (Langkah 2) | **diblokir**; aset rilis GitHub (`release-assets.githubusercontent.com`) juga diblokir |
 | `libX11`/`libgtk` di sistem | tidak ada, tidak ada `pkg-config`/`autoconf` (build Xorg dari source = puluhan dependensi) |
+| Cloudflare Tunnel (Langkah 8) | binary **berhasil dipasang** (cloudflared 2026.10.3 lewat paket npm), tapi **tunnel tidak bisa dibentuk**: egress difilter per-SNI, `api.trycloudflare.com` & `*.argotunnel.com` diblokir |
 
 Karena tidak ada X server dan tidak ada paket sistem yang bisa diunduh, desktop
 dijalankan sebagai **implementasi alternatif di dalam repo** (`runtime/`) yang
@@ -611,13 +612,56 @@ Lalu buka preview port **6080**: `https://<port>-<sandboxId>.e2b.app/`
 | Jendela | drag judul, fokus, taskbar | OK, tanpa artefak |
 | Files/Viewer | klik folder `runtime/` lalu `setup.sh` | daftar & isi file tampil |
 
-### 9.4 Batasan yang perlu diketahui
+### 9.4 Cloudflared: sudah dipasang, terblokir oleh egress sandbox
+
+Binary cloudflared diambil dari paket npm yang membundel executable-nya
+(rilis GitHub diblokir di sini):
+
+```bash
+bash runtime/setup.sh        # -> runtime/vendor/bin/cloudflared (2026.10.3)
+                             #    juga disalin ke ~/local/bin/cloudflared
+bash runtime/cloudflared.sh  # quick tunnel + cetak URL trycloudflare
+```
+
+`start.sh` menjalankan tunnel otomatis saat startup dan menjadwalkannya ulang
+di supervisor (maks. sekali per 5 menit) bila belum terbentuk.
+
+**Hasil di sandbox ini (gagal, dan memang tidak bisa):**
+
+```
+$ cloudflared tunnel --url http://localhost:6080 --no-autoupdate \
+    --protocol http2 --edge-ip-version 4
+INF Requesting new quick Tunnel on trycloudflare.com...
+failed to request quick Tunnel: Post "https://api.trycloudflare.com/tunnel": EOF
+```
+
+Penyebabnya allowlist egress **per-SNI**. Uji langsung:
+
+| SNI tujuan | Hasil |
+|---|---|
+| `api.trycloudflare.com` (control-plane quick tunnel) | diblokir (TCP connect bisa, TLS di-reset) |
+| `region1.v2.argotunnel.com` (edge named tunnel) | diblokir |
+| `cloudflare.com` | diblokir |
+| `pypi.org`, `api.github.com`, `registry.npmjs.org` | lolos |
+
+Jadi quick tunnel maupun named tunnel tidak mungkin dibentuk dari dalam
+sandbox ini — bukan soal binary, tapi kebijakan jaringan. Yang tetap memberi
+akses dari luar adalah **preview platform port 6080** (HTTPS publik, bisa
+dibuka dari HP/laptop mana pun).
+
+**Kalau ingin URL `trycloudflare.com`:** jalankan repo ini di mesin dengan
+internet terbuka (laptop/VPS/sandbox lain tanpa allowlist). Di sana
+`bash runtime/setup.sh && bash runtime/start.sh` langsung mencetak
+`Cloudflare Tunnel URL: https://<acak>.trycloudflare.com`.
+
+### 9.5 Batasan yang perlu diketahui
 
 - Tidak ada X11: tidak bisa menjalankan aplikasi GUI Linux (xterm, Chrome,
   GTK/Qt). Yang tersedia hanya aplikasi bawaan runtime.
 - Tidak ada browser: `dl.google.com` dan CDN Chrome/Playwright diblokir.
-- Tidak ada `cloudflared`: akses dari internet publik hanya lewat preview
-  platform (port 6080), bukan `trycloudflare.com`.
+- `cloudflared` terpasang, tetapi egress sandbox memblokir
+  `api.trycloudflare.com`/`*.argotunnel.com` (lihat 9.5), sehingga akses dari
+  internet publik hanya lewat preview platform (port 6080).
 - Gambar dikirim sebagai Raw/Tight (bukan H.264); gerakan besar (drag jendela)
   mengirim area seluas jendela — masih wajar untuk 1440x900.
 
@@ -768,4 +812,5 @@ openbox --reconfigure
 | 2026-12-09 | Fix rootless Openbox: `XDG_DATA_DIRS`/`XDG_CONFIG_DIRS` + copy `rc.xml`; Chrome wrapper dibenahi agar tidak dangling |
 | 2026-12-09 | Chrome dibuka otomatis saat desktop start (`google-chrome --new-window about:blank &`) |
 | 2026-12-09 | Stabilitas tunnel: websockify `--heartbeat=10`, x11vnc `-shared`, cloudflared `--protocol http2 --edge-ip-version 4`, noVNC `reconnect=true&reconnect_delay=2000` |
+| 2026-12-09 | Cloudflared 2026.10.3 dipasang via paket npm (`@vibelet/cloudflared-linux-x64`), diintegrasikan ke `start.sh` + `runtime/cloudflared.sh`; tunnel gagal karena egress per-SNI memblokir `api.trycloudflare.com`/`*.argotunnel.com` |
 | 2026-12-09 | **Eksekusi di sandbox Debian 12 tanpa apt/X11**: Langkah 1–2 diblokir; dibuat runtime alternatif `runtime/` (websockify 0.0.0.0:6080 + server RFB 3.8 Python + noVNC 1.6.0 + WM/terminal/files/viewer) — terverifikasi lewat WebSocket & input |

@@ -14,6 +14,10 @@ export PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}"
 export PYTHONUNBUFFERED=1
 
 NOVNC_DIR="$ROOT/vendor/novnc"
+CF_BIN="$ROOT/vendor/bin/cloudflared"
+[ -x "$CF_BIN" ] || CF_BIN="$HOME/local/bin/cloudflared"
+CF_LOG="$LOG_DIR/cloudflared.log"
+LAST_CF_TRY=0
 RFB_PORT="${RFB_PORT:-5900}"
 WEB_PORT="${WEB_PORT:-6080}"
 WIDTH="${WIDTH:-1440}"
@@ -41,8 +45,36 @@ start_websockify() {
   echo $! > "$LOG_DIR/websockify.pid"
 }
 
+start_cloudflared() {
+  [ -x "$CF_BIN" ] || return 0
+  LAST_CF_TRY=$SECONDS
+  : > "$CF_LOG"
+  nohup "$CF_BIN" tunnel --url "http://localhost:${WEB_PORT}" \
+    --no-autoupdate --protocol http2 --edge-ip-version 4 >> "$CF_LOG" 2>&1 &
+  echo $! > "$LOG_DIR/cloudflared.pid"
+  (
+    for _ in $(seq 1 20); do
+      sleep 1
+      url=$(grep -ao 'https://[a-z0-9][a-z0-9-]*\.trycloudflare\.com' "$CF_LOG" | grep -v '//api\.' | head -1)
+      if [ -n "$url" ]; then
+        echo "$url" > "$LOG_DIR/cloudflared.url"
+        echo "Cloudflare Tunnel URL: $url"
+        echo "noVNC via tunnel: ${url}/vnc.html?autoconnect=true&resize=scale&reconnect=true&reconnect_delay=2000&path="
+        return
+      fi
+    done
+    echo "cloudflared: tunnel tidak terbentuk (egress ke api.trycloudflare.com / *.argotunnel.com diblokir)."
+    echo "           preview platform port ${WEB_PORT} tetap bisa dipakai dari luar."
+  ) &
+}
+
 start_websockify
 start_desktop
+if [ -x "$CF_BIN" ]; then
+  start_cloudflared
+else
+  echo "cloudflared belum terpasang (opsional): bash runtime/setup.sh"
+fi
 
 sleep 3
 for _ in 1 2 3 4 5; do
@@ -69,5 +101,10 @@ while true; do
   if ! pgrep -f "websockify.*:${WEB_PORT}" >/dev/null; then
     echo "websockify mati, restart ..."
     start_websockify
+  fi
+  if [ -x "$CF_BIN" ] && ! pgrep -f "cloudflared tunnel --url" >/dev/null \
+     && [ $((SECONDS - LAST_CF_TRY)) -ge 300 ]; then
+    echo "cloudflared tidak jalan, coba lagi ..."
+    start_cloudflared
   fi
 done
