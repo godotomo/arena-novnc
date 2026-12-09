@@ -1,18 +1,7 @@
 {
  "url": "https://philip-deliver-self-operational.trycloudflare.com",
- "seq": 0,
- "frames": 0,
- "polls": 0,
- "not_modified": 0,
- "input_puts": 0,
- "remaining": 1376,
- "note": "booting",
- "bad_input": 0,
- "input_digest": null,
- "ack_digest": null,
- "ack_http": null,
- "input_queue": 0,
- "probe": null,
- "viewer": null,
- "uptime": 22
+ "selftest": true,
+ "branch": "bus",
+ "started": "2026-12-09T12:02:30Z",
+ "minutes": 350.0
 }
