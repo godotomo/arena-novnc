@@ -1,1 +1,7 @@
-{"error": "tunnel gagal"}
+{
+ "url": "https://url-pts-impressive-geo.trycloudflare.com",
+ "selftest": true,
+ "branch": "bus",
+ "started": "2026-12-09T11:17:33Z",
+ "minutes": 350.0
+}
