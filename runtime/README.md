@@ -28,7 +28,12 @@ bash runtime/setup.sh     # pip: websockify, pillow, numpy, websockets
 bash runtime/start.sh     # websockify :6080 + server desktop :5900 + supervisor
 ```
 
-Lalu buka preview port **6080** (root `/` akan redirect ke `vnc.html`).
+Lalu buka preview port **6080** (root `/` akan redirect ke `vnc.html`). Alamatnya
+dicetak otomatis oleh `start.sh` dari `$E2B_SANDBOX_ID`:
+
+```
+https://<6080>-<E2B_SANDBOX_ID>.e2b.app/vnc.html?autoconnect=true&resize=scale&reconnect=true&reconnect_delay=2000&path=
+```
 
 ## Uji
 

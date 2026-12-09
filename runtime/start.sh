@@ -89,7 +89,16 @@ if ! pgrep -f "python3 -m desktop --host 127.0.0.1 --port ${RFB_PORT}" >/dev/nul
 fi
 
 echo "Desktop jalan: ${WIDTH}x${HEIGHT}, websockify 0.0.0.0:${WEB_PORT} -> RFB 127.0.0.1:${RFB_PORT}"
-echo "Buka: /vnc.html?autoconnect=true&resize=scale&reconnect=true&reconnect_delay=2000&path="
+
+# Alamat akses dari luar (preview platform); sandbox ID tersedia via env E2B.
+if [ -n "${E2B_SANDBOX_ID:-}" ]; then
+  PREVIEW_URL="https://${WEB_PORT}-${E2B_SANDBOX_ID}.e2b.app"
+  echo "Preview noVNC: ${PREVIEW_URL}/"
+  echo "URL lengkap  : ${PREVIEW_URL}/vnc.html?autoconnect=true&resize=scale&reconnect=true&reconnect_delay=2000&path="
+  printf '%s\n' "$PREVIEW_URL" > "$LOG_DIR/preview.url"
+else
+  echo "Buka: /vnc.html?autoconnect=true&resize=scale&reconnect=true&reconnect_delay=2000&path="
+fi
 
 # supervisor: jaga proses tetap hidup
 while true; do
