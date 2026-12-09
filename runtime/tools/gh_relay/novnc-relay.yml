@@ -17,7 +17,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: novnc-relay
+  group: ${{ inputs.probe == 'post' && 'novnc-probe' || 'novnc-relay' }}
   cancel-in-progress: true
 
 jobs:
@@ -27,7 +27,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: uji input ke relay aktif
+        if: inputs.probe == 'post'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELAY_REPO: ${{ github.repository }}
+        run: python3 runtime/tools/gh_relay/probe_post.py
+
       - name: pasang cloudflared
+        if: inputs.probe != 'post'
         run: |
           set -euo pipefail
           curl -fsSL -o /tmp/cloudflared \
@@ -36,6 +44,7 @@ jobs:
           /tmp/cloudflared --version
 
       - name: jalankan relay
+        if: inputs.probe != 'post'
         env:
           RELAY_REPO: ${{ github.repository }}
           RELAY_TOKEN: ${{ github.token }}
