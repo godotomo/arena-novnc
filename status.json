@@ -1,11 +1,11 @@
 {
  "url": "https://westminster-visited-escape-aruba.trycloudflare.com",
- "seq": 50,
- "frames": 50,
- "polls": 50,
+ "seq": 72,
+ "frames": 72,
+ "polls": 72,
  "not_modified": 0,
- "input_puts": 14,
- "remaining": 4260,
- "note": "frame 50 (61241 B)",
- "uptime": 109
+ "input_puts": 24,
+ "remaining": 4226,
+ "note": "frame 72 (61241 B)",
+ "uptime": 131
 }
