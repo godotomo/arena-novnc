@@ -1,12 +1,12 @@
 {
  "url": "https://issued-embassy-corrected-issued.trycloudflare.com",
- "seq": 735,
- "frames": 735,
- "polls": 735,
+ "seq": 764,
+ "frames": 764,
+ "polls": 764,
  "not_modified": 0,
  "input_puts": 1,
- "remaining": 1802,
- "note": "frame 735 (102709 B)",
+ "remaining": 1750,
+ "note": "frame 764 (150635 B)",
  "bad_input": 0,
  "viewer": {
   "kbd": 17,
@@ -20,5 +20,5 @@
   "h": 590,
   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KH"
  },
- "uptime": 682
+ "uptime": 703
 }
