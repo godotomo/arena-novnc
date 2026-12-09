@@ -1,7 +1,11 @@
 {
  "url": "https://westminster-visited-escape-aruba.trycloudflare.com",
- "selftest": true,
- "branch": "bus",
- "started": "2026-12-09T11:30:08Z",
- "minutes": 350.0
+ "seq": 0,
+ "frames": 0,
+ "polls": 0,
+ "not_modified": 0,
+ "input_puts": 0,
+ "remaining": 4333,
+ "note": "booting",
+ "uptime": 23
 }
