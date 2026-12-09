@@ -1,11 +1,11 @@
 {
  "url": "https://base-aircraft-giants-judgment.trycloudflare.com",
- "seq": 8,
- "frames": 8,
- "polls": 8,
+ "seq": 43,
+ "frames": 43,
+ "polls": 43,
  "not_modified": 0,
- "input_puts": 1,
- "remaining": 4822,
- "note": "input 1",
- "uptime": 323
+ "input_puts": 10,
+ "remaining": 4767,
+ "note": "frame 43 (61065 B)",
+ "uptime": 350
 }
