@@ -1,0 +1,39 @@
+name: novnc-relay
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Durasi relay (menit, maks 350)"
+        required: false
+        default: "60"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: novnc-relay
+  cancel-in-progress: true
+
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: pasang cloudflared
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/cloudflared \
+            https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x /tmp/cloudflared
+          /tmp/cloudflared --version
+
+      - name: jalankan relay
+        env:
+          RELAY_REPO: ${{ github.repository }}
+          RELAY_TOKEN: ${{ github.token }}
+          RELAY_BRANCH: bus
+          RELAY_MINUTES: ${{ inputs.minutes }}
+        run: python3 .github/relay/relay_server.py

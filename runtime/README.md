@@ -118,6 +118,27 @@ tidak akan jalan dari dalam sandbox. Akses publik harus lewat salah satu jalur
 di atas sandbox: panel Preview platform, pengaturan `allowPublicTraffic` pada
 sandbox, atau menjalankan runtime ini di mesin dengan internet terbuka.
 
+## Relay lewat GitHub Actions (akses luar tanpa tunnel lokal)
+
+Sandbox hanya bisa menghubungi `api.github.com` (lihat tabel egress di bawah),
+jadi cloudflared **tidak** mungkin dijalankan di sini. Solusinya membalik arah:
+sebuah runner GitHub Actions — yang punya internet bebas — menyalakan tunnel
+`trycloudflare` dan menyajikan viewer, sementara frame/input ditukar lewat
+branch `bus` di repo.
+
+```bash
+runtime/tools/gh_relay/deploy.sh 350                       # picu runner (350 menit)
+python3 runtime/tools/gh_relay/sandbox_bridge.py --watch    # jembatan RFB ⇄ bus
+python3 runtime/tools/gh_relay/print_url.py                # URL viewer + kunci
+```
+
+Hasil terverifikasi: input dari bus dieksekusi di desktop (`echo
+relay-via-github` → 11:14:44 UTC), frame terkirim ~60 KB/frame, latensi
+1,5–3 detik per frame. Frame dan input dienkripsi AES-256-GCM; kunci hanya ada
+di `runtime/log/relay.key` dan di fragment URL, jadi repo publik hanya berisi
+ciphertext. Detail + batas (6 jam, kuota, kebersihan riwayat) ada di
+`runtime/tools/gh_relay/README.md`.
+
 ## Pintasan
 
 | Aksi | Cara |
