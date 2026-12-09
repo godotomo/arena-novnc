@@ -1,19 +1,19 @@
 {
  "url": "https://forest-informal-suites-waiver.trycloudflare.com",
- "seq": 42,
- "frames": 42,
- "polls": 42,
+ "seq": 45,
+ "frames": 45,
+ "polls": 45,
  "not_modified": 0,
  "input_puts": 2,
- "remaining": 1120,
- "note": "frame 42 (139917 B)",
+ "remaining": 1116,
+ "note": "frame 45 (139959 B)",
  "bad_input": 0,
- "input_digest": "c4ce04f95ab13ce9d86441b6636b3e363a49b4a6330c0ad26c6df5d23a643f41",
+ "input_digest": "71098798e5adadbff3230f30e0c047cdf359f483864c7585a1adc74382a497a1",
  "ack_digest": "ok:c4ce04f95ab13ce9d86441b6636b3e363a49b4a6330c0ad26c6df5d23a643f41",
  "ack_http": 200,
- "input_queue": 0,
+ "input_queue": 2,
  "probe": "HTTP 202",
  "bridge_rejected": 0,
  "viewer": null,
- "uptime": 285
+ "uptime": 307
 }
