@@ -198,9 +198,12 @@ async function pumpFrame() {
     if (r.status === 200) {
       const s = parseInt(r.headers.get("x-seq") || "0", 10);
       const buf = await r.arrayBuffer();
-      if (s > seq && buf.byteLength > 64) {
+      if (s > seq && buf.byteLength > 64 && cryptoKey) {
         seq = s;
-        const blob = new Blob([buf], { type: "image/jpeg" });
+        const plain = await crypto.subtle.decrypt(
+          { name: "AES-GCM", iv: new Uint8Array(buf.slice(0, 12)) },
+          cryptoKey, buf.slice(12));
+        const blob = new Blob([plain], { type: "image/jpeg" });
         if (url) URL.revokeObjectURL(url);
         url = URL.createObjectURL(blob);
         const img = new Image();
@@ -218,7 +221,7 @@ async function pumpFrame() {
 const q = [];
 let inflight = false;
 async function flush() {
-  if (inflight || !q.length || !cryptoKey) { setTimeout(flush, 240); return; }
+  if (inflight || !q.length || !cryptoKey) return;
   inflight = true;
   const batch = q.splice(0, q.length);
   try {
@@ -226,8 +229,8 @@ async function flush() {
     await fetch("/i", { method: "POST", body, cache: "no-store" });
   } catch (e) { q.unshift(...batch); }
   inflight = false;
-  setTimeout(flush, 240);
 }
+setInterval(flush, 260);
 const KS = { Enter: 0xff0d, Backspace: 0xff08, Tab: 0xff09, Escape: 0xff1b,
   ArrowLeft: 0xff51, ArrowUp: 0xff52, ArrowRight: 0xff53, ArrowDown: 0xff54,
   Delete: 0xffff, Home: 0xff50, End: 0xff57, PageUp: 0xff55, PageDown: 0xff56,
@@ -298,7 +301,7 @@ setInterval(() => {
   }
 }, 1000);
 
-pumpFrame(); flush();
+pumpFrame();
 </script>
 </body></html>
 """
