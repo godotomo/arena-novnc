@@ -144,6 +144,8 @@ VIEWER = r"""<!doctype html>
            border-bottom:1px solid #1e2731; flex-wrap:wrap; }
  #keys2 button { padding:4px 10px; }
  #keys2 button.on { background:#2d5b7a; border-color:#4a8db8; color:#fff; }
+ #txt { flex:1 1 180px; min-width:140px; background:#0d1217; color:#dbe6f0;
+        border:1px solid #2c3a48; border-radius:6px; padding:5px 8px; font:inherit; }
  #keys { position:absolute; opacity:0; pointer-events:none; width:1px; height:1px; }
  button { background:#1b2530; color:#cfe1f2; border:1px solid #2c3a48; border-radius:6px;
           padding:4px 9px; font:inherit; cursor:pointer; }
@@ -163,6 +165,9 @@ VIEWER = r"""<!doctype html>
   <button data-k="0xff51">←</button><button data-k="0xff52">↑</button>
   <button data-k="0xff53">→</button><button data-k="0xff54">↓</button>
   <button data-k="0xffe3" data-mod="1">Ctrl</button>
+  <input id="txt" placeholder="ketik di sini → kirim" autocapitalize="off"
+         autocomplete="off" spellcheck="false">
+  <button id="send">kirim</button>
 </div>
 <div id="wrap">
   <img id="screen" alt="desktop" draggable="false">
@@ -176,7 +181,7 @@ VIEWER = r"""<!doctype html>
 const $ = (id) => document.getElementById(id);
 const screen_ = $("screen"), hint = $("hint"), dot = $("dot"), stateEl = $("state"),
       stats = $("stats"), keys = $("keys");
-let KEY = null;
+let KEY = null, fpText = "-";
 const hex = (location.hash.match(/k=([0-9a-fA-F]+)/) || [])[1];
 if (hex && hex.length >= 32) {
   KEY = new Uint8Array(hex.match(/../g).map((h) => parseInt(h, 16))).buffer;
@@ -184,7 +189,8 @@ if (hex && hex.length >= 32) {
 let cryptoKey = null;
 if (KEY) {
   crypto.subtle.digest("SHA-256", KEY).then((d) => {
-    $("fp").textContent = "kunci " + hexOf(d).slice(0, 8);
+    fpText = hexOf(d).slice(0, 8);
+    $("fp").textContent = "kunci " + fpText;
   });
   crypto.subtle.importKey("raw", KEY, "AES-GCM", false, ["encrypt", "decrypt"])
     .then((k) => { cryptoKey = k; }).catch(() => {});
@@ -325,6 +331,8 @@ keys.addEventListener("beforeinput", (ev) => {
 });
 /* Jalur tombol khusus + keyboard fisik. */
 document.addEventListener("keydown", (ev) => {
+  lastKey = String(ev.key);
+  if (document.activeElement === txt) return;   // ditangani #txt sendiri
   const printable = typeof ev.key === "string" && ev.key.length === 1;
   if (printable && document.activeElement === keys) return; // ditangani `input`
   const k = keysym(ev);
@@ -341,6 +349,30 @@ document.addEventListener("keyup", (ev) => {
   ev.preventDefault();
 }, true);
 $("kbd").addEventListener("click", () => { keys.value = ""; keys.focus(); });
+const txt = $("txt");
+function sendText(withEnter) {
+  const v = txt.value;
+  txt.value = "";
+  for (const ch of v) tap(charKeysym(ch));
+  if (withEnter) tap(0xff0d);
+}
+$("send").addEventListener("mousedown", (ev) => ev.preventDefault());
+$("send").addEventListener("click", () => sendText(false));
+txt.addEventListener("keydown", (ev) => {
+  lastKey = "txt:" + ev.key;
+  if (ev.key === "Enter") { sendText(true); ev.preventDefault(); }
+}, true);
+/* diagnostik: viewer melapor ke relay supaya bisa dicek dari sisi sandbox */
+let lastKey = "-", lastErr = "-";
+window.addEventListener("error", (e) => { lastErr = String(e.message).slice(0, 80); });
+setInterval(() => {
+  const body = JSON.stringify({
+    kbd, ok: kirimOk, bad: kirimGagal, q: q.length, fp: fpText,
+    focusKeys: document.activeElement === keys, lastKey, lastErr,
+    w: innerWidth, h: innerHeight, ua: (navigator.userAgent || "").slice(0, 70),
+  });
+  fetch("/d", { method: "POST", body, cache: "no-store" }).catch(() => {});
+}, 3000);
 document.querySelectorAll("#keys2 button").forEach((btn) => {
   btn.addEventListener("mousedown", (ev) => ev.preventDefault());
   btn.addEventListener("click", () => {
@@ -431,6 +463,13 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         length = int(self.headers.get("content-length") or 0)
         body = self.rfile.read(length) if length else b""
+        if path == "/d":
+            STATE["last_viewer"] = time.time()
+            try:
+                STATE["viewer"] = json.loads(body)
+            except Exception:
+                STATE["viewer"] = {"raw": body[:120].decode("utf-8", "replace")}
+            return self._send(202, b'{"ok":1}', "application/json")
         if path == "/i":
             STATE["last_viewer"] = time.time()
             try:
@@ -505,6 +544,8 @@ def status_loop():
             "seq": STATE["seq"], "frames": STATE["hits"], "polls": STATE["polls"],
             "not_modified": STATE["304"], "input_puts": STATE["input_puts"],
             "remaining": STATE["remaining"], "note": STATE["note"],
+            "bad_input": STATE.get("bad_input", 0),
+            "viewer": STATE.get("viewer"),
             "uptime": round(time.time() - STATE["started"]),
         }
         put_file("status.json", json.dumps(info, indent=1).encode(), "status relay")
