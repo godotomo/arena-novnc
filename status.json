@@ -1,25 +1,13 @@
 {
- "url": "https://modes-generates-voice-hired.trycloudflare.com",
- "seq": 372,
- "frames": 372,
- "polls": 372,
+ "url": "https://issued-embassy-corrected-issued.trycloudflare.com",
+ "seq": 0,
+ "frames": 0,
+ "polls": 0,
  "not_modified": 0,
- "input_puts": 21,
- "remaining": 3186,
- "note": "frame 372 (90152 B)",
+ "input_puts": 0,
+ "remaining": 3155,
+ "note": "booting",
  "bad_input": 0,
- "viewer": {
-  "kbd": 22,
-  "ok": 109,
-  "bad": 0,
-  "q": 0,
-  "fp": "807c9725",
-  "focusKeys": true,
-  "lastKey": "txt:x",
-  "lastErr": "-",
-  "w": 691,
-  "h": 590,
-  "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KH"
- },
- "uptime": 366
+ "viewer": null,
+ "uptime": 22
 }
