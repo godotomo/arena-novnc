@@ -90,14 +90,22 @@ fi
 
 echo "Desktop jalan: ${WIDTH}x${HEIGHT}, websockify 0.0.0.0:${WEB_PORT} -> RFB 127.0.0.1:${RFB_PORT}"
 
-# Alamat akses dari luar (preview platform); sandbox ID tersedia via env E2B.
-if [ -n "${E2B_SANDBOX_ID:-}" ]; then
-  PREVIEW_URL="https://${WEB_PORT}-${E2B_SANDBOX_ID}.e2b.app"
-  echo "Preview noVNC: ${PREVIEW_URL}/"
-  echo "URL lengkap  : ${PREVIEW_URL}/vnc.html?autoconnect=true&resize=scale&reconnect=true&reconnect_delay=2000&path="
-  printf '%s\n' "$PREVIEW_URL" > "$LOG_DIR/preview.url"
-else
-  echo "Buka: /vnc.html?autoconnect=true&resize=scale&reconnect=true&reconnect_delay=2000&path="
+# Alamat akses dari luar.
+# URL publik diberikan platform (field ports[].url pada
+# GET /api/chat/<chatId>/preview, bentuknya https://sbx-<hash>.arena.site).
+# Domain itulah yang menyuntikkan token, BUKAN https://<port>-<id>.e2b.app.
+PREVIEW_FILE="$LOG_DIR/preview.url"
+if [ -n "${PREVIEW_URL:-}" ]; then
+  printf '%s\n' "$PREVIEW_URL" > "$PREVIEW_FILE"
+elif [ -s "$PREVIEW_FILE" ]; then
+  PREVIEW_URL="$(head -1 "$PREVIEW_FILE")"
+fi
+if [ -n "${PREVIEW_URL:-}" ]; then
+  echo "Preview noVNC (publik): ${PREVIEW_URL}/"
+  echo "URL lengkap           : ${PREVIEW_URL}/vnc.html?autoconnect=true&resize=scale&reconnect=true&reconnect_delay=2000&path="
+elif [ -n "${E2B_SANDBOX_ID:-}" ]; then
+  echo "Preview (butuh header e2b-traffic-access-token):"
+  echo "  https://${WEB_PORT}-${E2B_SANDBOX_ID}.e2b.app/vnc.html?autoconnect=true&resize=scale&reconnect=true&reconnect_delay=2000&path="
 fi
 
 # supervisor: jaga proses tetap hidup

@@ -659,8 +659,10 @@ internet terbuka (laptop/VPS/sandbox lain tanpa allowlist). Di sana
 - Tidak ada X11: tidak bisa menjalankan aplikasi GUI Linux (xterm, Chrome,
   GTK/Qt). Yang tersedia hanya aplikasi bawaan runtime.
 - Tidak ada browser: `dl.google.com` dan CDN Chrome/Playwright diblokir.
-- Preview platform memakai **private traffic** E2B: URL harus dibuka lewat
-  panel Preview (header `e2b-traffic-access-token` disuntikkan platform).
+- Preview platform memakai **private traffic** E2B. URL publiknya adalah domain
+  platform (`https://sbx-<hash>.arena.site`, dari `ports[].url` pada
+  `/api/chat/<chatId>/preview`), yang menyuntikkan header
+  `e2b-traffic-access-token`; host mentah `https://<port>-<id>.e2b.app` selalu 403.
   Membuka URL mentah di tab browser selalu 403; lihat `runtime/README.md`
   (tersedia `runtime/tools/e2b-preview-proxy.py` untuk proxy lokal).
 - `cloudflared` terpasang, tetapi egress sandbox memblokir

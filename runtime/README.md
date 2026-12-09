@@ -28,12 +28,17 @@ bash runtime/setup.sh     # pip: websockify, pillow, numpy, websockets
 bash runtime/start.sh     # websockify :6080 + server desktop :5900 + supervisor
 ```
 
-Lalu buka preview port **6080** (root `/` akan redirect ke `vnc.html`). Alamatnya
-dicetak otomatis oleh `start.sh` dari `$E2B_SANDBOX_ID`:
+Lalu buka preview port **6080** (root `/` akan redirect ke `vnc.html`).
+Alamat publiknya berasal dari platform, `ports[].url` pada
+`GET /api/chat/<chatId>/preview` — bentuknya:
 
 ```
-https://<6080>-<E2B_SANDBOX_ID>.e2b.app/vnc.html?autoconnect=true&resize=scale&reconnect=true&reconnect_delay=2000&path=
+https://sbx-<hash>.arena.site/vnc.html?autoconnect=true&resize=scale&reconnect=true&reconnect_delay=2000&path=
 ```
+
+Simpan URL itu ke `runtime/log/preview.url` (atau `PREVIEW_URL=... bash runtime/start.sh`)
+supaya dicetak otomatis. **Jangan** pakai `https://<port>-<sandboxId>.e2b.app`:
+host itu tidak menyuntikkan token E2B dan selalu menjawab 403.
 
 ## Uji
 
