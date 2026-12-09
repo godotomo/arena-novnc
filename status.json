@@ -1,13 +1,7 @@
 {
  "url": "https://modes-generates-voice-hired.trycloudflare.com",
- "seq": 0,
- "frames": 0,
- "polls": 0,
- "not_modified": 0,
- "input_puts": 0,
- "remaining": 3606,
- "note": "booting",
- "bad_input": 0,
- "viewer": null,
- "uptime": 44
+ "selftest": false,
+ "branch": "bus",
+ "started": "2026-12-09T11:40:47Z",
+ "minutes": 350.0
 }
