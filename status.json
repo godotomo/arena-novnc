@@ -1,11 +1,13 @@
 {
- "url": "https://sheet-from-action-beans.trycloudflare.com",
- "seq": 273,
- "frames": 273,
- "polls": 273,
+ "url": "https://modes-generates-voice-hired.trycloudflare.com",
+ "seq": 0,
+ "frames": 0,
+ "polls": 0,
  "not_modified": 0,
- "input_puts": 46,
- "remaining": 3673,
- "note": "frame 273 (62157 B)",
- "uptime": 286
+ "input_puts": 0,
+ "remaining": 3609,
+ "note": "booting",
+ "bad_input": 0,
+ "viewer": null,
+ "uptime": 22
 }
