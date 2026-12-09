@@ -138,6 +138,10 @@ VIEWER = r"""<!doctype html>
          text-align:center; padding:24px; color:#7d8b99; background:rgba(8,10,13,.86); }
  #hint div { max-width:420px; }
  #hint b { color:#dbe6f0; display:block; margin-bottom:6px; font-size:14px; }
+ #keys2 { display:flex; gap:6px; padding:6px 10px; background:#10151a;
+           border-bottom:1px solid #1e2731; flex-wrap:wrap; }
+ #keys2 button { padding:4px 10px; }
+ #keys2 button.on { background:#2d5b7a; border-color:#4a8db8; color:#fff; }
  #keys { position:absolute; opacity:0; pointer-events:none; width:1px; height:1px; }
  button { background:#1b2530; color:#cfe1f2; border:1px solid #2c3a48; border-radius:6px;
           padding:4px 9px; font:inherit; cursor:pointer; }
@@ -149,6 +153,13 @@ VIEWER = r"""<!doctype html>
   <span class="sep">|</span><span id="stats">–</span>
   <span class="sep">|</span><button id="kbd">keyboard</button>
   <button id="full">layar penuh</button>
+</div>
+<div id="keys2">
+  <button data-k="0xff1b">Esc</button><button data-k="0xff09">Tab</button>
+  <button data-k="0xff08">⌫</button><button data-k="0xff0d">Enter</button>
+  <button data-k="0xff51">←</button><button data-k="0xff52">↑</button>
+  <button data-k="0xff53">→</button><button data-k="0xff54">↓</button>
+  <button data-k="0xffe3" data-mod="1">Ctrl</button>
 </div>
 <div id="wrap">
   <img id="screen" alt="desktop" draggable="false">
@@ -274,27 +285,70 @@ surface().addEventListener("wheel", (ev) => {
   const b = ev.deltaY < 0 ? 8 : 16;
   push(["p", mask | b, x, y]); push(["p", mask, x, y]);
 }, { passive: false });
+let kbd = 0;
+function tap(ks) { push(["k", 1, ks]); push(["k", 0, ks]); kbd++; }
+const CH = { "\n": 0xff0d, "\r": 0xff0d, "\t": 0xff09, "\b": 0xff08, "\x7f": 0xff08 };
+function charKeysym(ch) {
+  if (CH[ch] !== undefined) return CH[ch];
+  const c = ch.codePointAt(0);
+  return c < 128 ? c : 0x01000000 + c;
+}
+/* Jalur utama: teks yang benar-benar masuk ke <input> tersembunyi.
+   Ini menangani keyboard virtual HP (Android mengirim key="Unidentified"). */
+keys.addEventListener("input", () => {
+  const v = keys.value;
+  keys.value = "";
+  for (const ch of v) tap(charKeysym(ch));
+});
+keys.addEventListener("beforeinput", (ev) => {
+  if (ev.inputType === "deleteContentBackward") { tap(0xff08); ev.preventDefault(); }
+  else if (ev.inputType === "insertLineBreak" || ev.inputType === "insertParagraph") {
+    tap(0xff0d); ev.preventDefault();
+  }
+});
+/* Jalur tombol khusus + keyboard fisik. */
 document.addEventListener("keydown", (ev) => {
-  const k = keysym(ev); if (k === null) return;
-  push(["k", 1, k]); ev.preventDefault();
+  const printable = typeof ev.key === "string" && ev.key.length === 1;
+  if (printable && document.activeElement === keys) return; // ditangani `input`
+  const k = keysym(ev);
+  if (k === null) { stats.dataset.unmapped = (ev.key || "?"); return; }
+  push(["k", 1, k]); kbd++;
+  ev.preventDefault();
 }, true);
 document.addEventListener("keyup", (ev) => {
-  const k = keysym(ev); if (k === null) return;
-  push(["k", 0, k]); ev.preventDefault();
+  const printable = typeof ev.key === "string" && ev.key.length === 1;
+  if (printable && document.activeElement === keys) return;
+  const k = keysym(ev);
+  if (k === null) return;
+  push(["k", 0, k]);
+  ev.preventDefault();
 }, true);
 $("kbd").addEventListener("click", () => { keys.value = ""; keys.focus(); });
+document.querySelectorAll("#keys2 button").forEach((btn) => {
+  btn.addEventListener("mousedown", (ev) => ev.preventDefault());
+  btn.addEventListener("click", () => {
+    const ks = parseInt(btn.dataset.k, 16);
+    if (btn.dataset.mod) {
+      const on = btn.classList.toggle("on");
+      push(["k", on ? 1 : 0, ks]);
+      return;
+    }
+    tap(ks);
+    if (btn.dataset.k === "0xff0d") keys.focus();
+  });
+});
 $("full").addEventListener("click", () => {
   if (document.fullscreenElement) document.exitFullscreen();
   else document.documentElement.requestFullscreen().catch(() => {});
 });
-surface().addEventListener("pointerdown", () => { if (!document.fullscreenElement) keys.focus(); });
+surface().addEventListener("pointerdown", () => { keys.value = ""; keys.focus(); });
 
 /* ---------------- status ---------------- */
 setInterval(() => {
   const secs = (performance.now() - t0) / 1000;
   const kbps = frames ? Math.round(bytes / 1024 / Math.max(secs, 1)) : 0;
   const age = lastFrameAt ? Math.round((Date.now() - lastFrameAt) / 100) / 10 : null;
-  stats.textContent = "frame " + frames + " · " + (kbps) + " KB/s" +
+  stats.textContent = "frame " + frames + " · " + (kbps) + " KB/s · tombol " + kbd +
     (age !== null ? " · umur " + age + "s" : "") + (q.length ? " · antre " + q.length : "");
   if (lastFrameAt && Date.now() - lastFrameAt > 12000) {
     dot.className = ""; stateEl.textContent = "menunggu…";
