@@ -41,12 +41,16 @@ threading.Thread(target=rs.input_flusher, daemon=True).start()
 proc = subprocess.Popen([sys.executable, '-m', 'desktop', '--host', '127.0.0.1', '--port', '15901'],
                         cwd=runtime, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 bridge = RfbBridge('127.0.0.1', 15901, lambda *args: None)
+second = RfbBridge('127.0.0.1', 15901, lambda *args: None)
 try:
     for _ in range(60):
         try:
             bridge.connect(); break
         except OSError: time.sleep(.1)
     else: raise AssertionError('desktop tidak mulai')
+    second.connect()
+    time.sleep(.5)
+    assert bridge.running and second.running, 'dua klien saling memutus'
     def post(body):
         req = urllib.request.Request('http://127.0.0.1:%d/i' % server.server_port, data=body,
                                      headers={'Content-Type':'application/json'}, method='POST')
@@ -89,10 +93,23 @@ try:
     end = time.monotonic() + 10
     while not marker.exists() and time.monotonic() < end: time.sleep(.05)
     assert marker.read_text() == 'relay_e2e_ok', 'terminal tidak menerima perintah'
+    # Perubahan desktop harus muncul pada kedua sesi; keduanya masih dapat
+    # mengirim input setelah klien kedua tersambung.
+    for c in "echo MULTICLIENT_TEST\n":
+        ks = 0xff0d if c == "\n" else ord(c)
+        second.key(True, ks); second.key(False, ks)
+    for client in (bridge, second):
+        before = client.frames
+        client.request(full=True)
+        end = time.monotonic() + 5
+        while client.frames <= before and time.monotonic() < end: time.sleep(.05)
+        assert client.running and client.frames > before, 'frame klien kedua gagal'
+    print('LULUS: dua klien RFB tetap tersambung dan menerima frame')
     print('LULUS: body terpotong ditolak, dua batch berurutan, event null diabaikan, perintah RFB dieksekusi')
 finally:
     rs.STOP.set()
     bridge.close()
+    second.close()
     server.shutdown()
     proc.terminate()
     proc.wait(timeout=10)

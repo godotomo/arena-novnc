@@ -30,6 +30,7 @@ class Session:
         self.writer = writer
         self.pending = 0
         self.prev = None
+        self.last_revision = -1
         self.zlib = zlib.compressobj(6)
         self.mods = set()
         self.prev_mask = 0
@@ -113,11 +114,10 @@ class Session:
     async def pump(self):
         if self.closed or self.pending <= 0:
             return
-        if not self.desktop.dirty and self.prev is not None:
+        image, revision = self.server.snapshot()
+        if self.prev is not None and revision == self.last_revision:
             return
-
-        image = self.desktop.render()
-        self.desktop.dirty = False
+        self.last_revision = revision
         cur = np.asarray(image)
         rects = compute_damage(self.prev, cur)
         self.prev = cur.copy()
@@ -166,9 +166,20 @@ class RFBServer:
         self.port = port
         self.loop_interval = loop_interval
         self._server = None
-        self.session = None
+        self.sessions = set()
         self.clients = 0
+        self.image = None
+        self.revision = 0
         self.on_cut_text = lambda session, text: None
+
+    def snapshot(self):
+        # Satu render dibagikan ke semua sesi; setiap sesi memiliki prev dan
+        # revisinya sendiri agar perubahan tidak dicuri klien lain.
+        if self.image is None or self.desktop.dirty:
+            self.image = self.desktop.render()
+            self.desktop.dirty = False
+            self.revision += 1
+        return self.image, self.revision
 
     async def start(self):
         self._server = await asyncio.start_server(
@@ -178,10 +189,8 @@ class RFBServer:
     async def _handle(self, reader, writer):
         peer = writer.get_extra_info("peername")
         printer(f"klien RFB tersambung: {peer}")
-        if self.session is not None:
-            await self.session.close()
         session = Session(self, reader, writer)
-        self.session = session
+        self.sessions.add(session)
         self.clients += 1
         self.desktop.dirty = True
         pump_task = asyncio.ensure_future(self._pump_loop(session))
@@ -194,8 +203,7 @@ class RFBServer:
         finally:
             pump_task.cancel()
             await session.close()
-            if self.session is session:
-                self.session = None
+            self.sessions.discard(session)
             printer("klien RFB terputus")
 
     async def _pump_loop(self, session):

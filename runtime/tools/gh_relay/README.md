@@ -58,7 +58,7 @@ https://<kata-acak>.trycloudflare.com/#k=<64 hex>
 | Ukuran | ~50 KB per frame, maksimum 1 frame/1,6 s saat aktif; saat diam hanya dikirim bila berubah >400 piksel atau tiap 2 menit, jadi repo tidak membengkak cepat. |
 | Riwayat | Setiap frame = satu commit di branch `bus`. Bersihkan berkala (lihat di bawah). |
 | Keamanan | Siapa pun yang punya URL bisa melihat dan mengetik (kunci ada di URL). Bagikan hanya lewat kanal pribadi; ganti kunci = hapus `runtime/log/relay.key`. |
-| Sesi RFB | Server desktop hanya melayani satu klien, jadi preview di dalam chat akan terputus saat jembatan tersambung (dan sebaliknya). |
+| Sesi RFB | Beberapa klien dapat tersambung sekaligus; semuanya mengendalikan desktop yang sama. |
 
 ## Membersihkan riwayat bus
 
