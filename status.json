@@ -1,22 +1,22 @@
 {
  "url": "https://forest-informal-suites-waiver.trycloudflare.com",
- "seq": 71,
- "frames": 71,
- "polls": 71,
+ "seq": 94,
+ "frames": 94,
+ "polls": 94,
  "not_modified": 0,
- "input_puts": 5,
- "remaining": 1066,
- "note": "frame 71 (139947 B)",
+ "input_puts": 7,
+ "remaining": 1021,
+ "note": "frame 94 (132515 B)",
  "bad_input": 0,
- "input_digest": "0c13c011ef3ae3f01fc88b30871950198389482f1fdc7b649feadfe861b87665",
- "ack_digest": "ok:427dfb4d2911c04960b9f7236345840f04f008a79aebb4e4341f4ea1da007c55",
+ "input_digest": "89f3bc2272b69d299f3d29c7f925ccf159b231536890f42eef2d8eec8a60aa49",
+ "ack_digest": "ok:f3a7ca895da6ba64b5f733a97c2e2e76e9c51017f5d4c108f0b1ebda32f44ed4",
  "ack_http": 200,
- "input_queue": 14,
+ "input_queue": 11,
  "probe": "HTTP 202",
  "bridge_rejected": 0,
  "viewer": {
-  "kbd": 10,
-  "ok": 46,
+  "kbd": 17,
+  "ok": 60,
   "bad": 0,
   "q": 0,
   "fp": "807c9725",
@@ -26,5 +26,5 @@
   "h": 590,
   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KH"
  },
- "uptime": 330
+ "uptime": 351
 }
