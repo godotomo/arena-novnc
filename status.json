@@ -1,16 +1,16 @@
 {
  "url": "https://modes-generates-voice-hired.trycloudflare.com",
- "seq": 266,
- "frames": 266,
- "polls": 266,
+ "seq": 292,
+ "frames": 292,
+ "polls": 292,
  "not_modified": 0,
- "input_puts": 19,
- "remaining": 3299,
- "note": "frame 266 (62885 B)",
+ "input_puts": 21,
+ "remaining": 3270,
+ "note": "frame 292 (89960 B)",
  "bad_input": 0,
  "viewer": {
-  "kbd": 21,
-  "ok": 105,
+  "kbd": 22,
+  "ok": 109,
   "bad": 0,
   "q": 0,
   "fp": "807c9725",
@@ -21,5 +21,5 @@
   "h": 590,
   "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KH"
  },
- "uptime": 279
+ "uptime": 300
 }
