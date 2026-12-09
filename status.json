@@ -1,11 +1,11 @@
 {
  "url": "https://sheet-from-action-beans.trycloudflare.com",
- "seq": 0,
- "frames": 0,
- "polls": 0,
+ "seq": 23,
+ "frames": 23,
+ "polls": 23,
  "not_modified": 0,
- "input_puts": 0,
- "remaining": 4040,
- "note": "booting",
- "uptime": 70
+ "input_puts": 3,
+ "remaining": 4010,
+ "note": "frame 23 (60999 B)",
+ "uptime": 92
 }
