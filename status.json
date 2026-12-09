@@ -1,24 +1,18 @@
 {
- "url": "https://issued-embassy-corrected-issued.trycloudflare.com",
- "seq": 960,
- "frames": 960,
- "polls": 960,
+ "url": "https://philip-deliver-self-operational.trycloudflare.com",
+ "seq": 0,
+ "frames": 0,
+ "polls": 0,
  "not_modified": 0,
- "input_puts": 1,
- "remaining": 1392,
- "note": "frame 960 (146294 B)",
+ "input_puts": 0,
+ "remaining": 1376,
+ "note": "booting",
  "bad_input": 0,
- "viewer": {
-  "kbd": 17,
-  "ok": 38,
-  "bad": 0,
-  "q": 0,
-  "fp": "807c9725",
-  "focusKeys": false,
-  "lastErr": "-",
-  "w": 691,
-  "h": 590,
-  "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KH"
- },
- "uptime": 852
+ "input_digest": null,
+ "ack_digest": null,
+ "ack_http": null,
+ "input_queue": 0,
+ "probe": null,
+ "viewer": null,
+ "uptime": 22
 }
