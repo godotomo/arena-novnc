@@ -5,7 +5,7 @@
  "polls": 22,
  "not_modified": 0,
  "input_puts": 1,
- "remaining": 1155,
+ "remaining": 1154,
  "note": "frame 22 (146200 B)",
  "bad_input": 0,
  "input_digest": "7ef6b68c1d38b85ec52f969c1296466e5ba772e0b95fc0a1afdc3b4dd28fdae2",
@@ -15,5 +15,5 @@
  "probe": "HTTP 202",
  "bridge_rejected": 0,
  "viewer": null,
- "uptime": 72
+ "uptime": 93
 }
