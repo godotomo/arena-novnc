@@ -15,7 +15,7 @@ browser  ──https──▶  trycloudflare  ──▶  runner (ubuntu-latest)
                                           ▲
 sandbox (tidak punya internet bebas) ─────┘
    sandbox_bridge.py: RFB 127.0.0.1:5900 → JPEG → AES-GCM → frame.bin
-                      in.bin → AES-GCM → pointer/key events → server RFB
+                      in.bin → AES-GCM → pointer/key events → server RFB → ack.txt
 ```
 
 ## Kenapa dienkripsi
@@ -31,7 +31,7 @@ runner pun tidak bisa membacanya. Isi branch `bus` hanya ciphertext.
 
 ```bash
 # 1. desktop + websockify harus hidup (runtime/start.sh)
-# 2. pasang workflow + picu runner (butuh gh yang punya izin contents:write)
+# 2. commit workflow pada branch saat ini, push, lalu picu runner
 runtime/tools/gh_relay/deploy.sh 350        # durasi relay dalam menit
 
 # 3. jembatan sandbox  <->  branch bus   (biarkan jalan di background)
@@ -87,4 +87,15 @@ di secrets repo — perlu token GitHub yang boleh menulis secrets).
 | `novnc-relay.yml` | definisi workflow `workflow_dispatch` |
 | `sandbox_bridge.py` | dijalankan di sandbox: RFB ⇄ bus |
 | `send_input.py` | uji input tanpa browser (klik/ketik lewat bus) |
-| `deploy.sh` | pasang berkas ke `main` + picu workflow |
+| `deploy.sh` | push branch saat ini + picu workflow |
+
+Input dikirim berurutan: runner menunggu `ack.txt` dari bridge sebelum
+menulis batch berikutnya. Respons HTTP 202 hanya berarti diterima antrean,
+bukan bukti diterapkan di desktop. Input yang belum diproses dapat hilang
+saat runner restart; bridge juga bisa mengulang input bila mati di antara
+penerapan event dan penyimpanan penanda.
+
+Uji regresi lokal: `node runtime/tools/gh_relay/viewer_selftest.mjs`,
+`python3 runtime/tools/gh_relay/relay_selftest.py`, dan
+`python3 runtime/tools/gh_relay/e2e_selftest.py`. Uji terakhir menjalankan
+server desktop lokal sementara dan memeriksa eksekusi perintah lewat RFB.

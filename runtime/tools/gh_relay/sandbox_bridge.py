@@ -18,6 +18,7 @@ Contoh:
 import argparse
 import base64
 import io
+import hashlib
 import json
 import os
 import socket
@@ -236,6 +237,24 @@ def jpeg_bytes(img, quality):
     return buf.getvalue()
 
 
+def apply_events(bridge, events):
+    """Terapkan event sah; abaikan event rusak tanpa membatalkan batch."""
+    applied = []
+    for ev in events:
+        if not isinstance(ev, list):
+            continue
+        if (len(ev) == 3 and ev[0] == "k" and type(ev[1]) is int
+                and ev[1] in (0, 1) and type(ev[2]) is int and 0 <= ev[2] <= 0xffffffff):
+            bridge.key(ev[1], ev[2])
+        elif (len(ev) == 4 and ev[0] == "p" and all(type(v) is int for v in ev[1:])
+              and 0 <= ev[1] <= 255 and 0 <= ev[2] <= 65535 and 0 <= ev[3] <= 65535):
+            bridge.pointer(*ev[1:])
+        else:
+            continue
+        applied.append(ev)
+    return applied
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo", default=os.environ.get("RELAY_REPO", "godotomo/arena-novnc"))
@@ -301,18 +320,9 @@ def main():
             code, body, in_etag = bus.get("in.bin", in_etag)
             if code == 200 and body:
                 try:
-                    open(in_etag_file, "w").write((in_etag or "") + "\n")
-                except Exception:
-                    pass
-                try:
                     iv, ct = body[:12], body[12:]
                     payload = json.loads(gcm.decrypt(iv, ct, None).decode())
-                    for ev in payload.get("e", []):
-                        if ev[0] == "p":
-                            bridge.pointer(int(ev[1]), int(ev[2]), int(ev[3]))
-                        elif ev[0] == "k":
-                            bridge.key(bool(ev[1]), int(ev[2]))
-                    evs = payload.get("e", [])
+                    evs = apply_events(bridge, payload.get("e", []))
                     stats["inputs"] += len(evs)
                     active_until = time.time() + 20
                     nk = sum(1 for e in evs if e[0] == "k" and e[1])
@@ -320,7 +330,16 @@ def main():
                     log("input diterapkan: %d event (%d tombol, %d pointer)"
                         % (len(evs), nk, np_))
                 except Exception as exc:
-                    log("input tidak bisa didekripsi (diabaikan):", exc)
+                    log("input tidak bisa diproses (diabaikan):", exc)
+                # Konfirmasi juga blob yang tidak sah agar antrean tidak macet.
+                ack = hashlib.sha256(body).hexdigest().encode()
+                while not bus.put("ack.txt", ack, "konfirmasi input"):
+                    log("konfirmasi input gagal; mencoba lagi")
+                    time.sleep(2)
+                try:
+                    open(in_etag_file, "w").write((in_etag or "") + "\n")
+                except OSError as exc:
+                    log("gagal menyimpan penanda input:", exc)
 
             # --- frame ke repo ---
             now = time.time()

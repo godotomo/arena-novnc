@@ -25,7 +25,7 @@ function el(id) {
   if (!els[id]) {
     const e = {
       id, value: "", dataset: {}, style: {}, handlers: (handlers[id] = {}),
-      addEventListener(t, f) { this.handlers[t] = f; },
+      addEventListener(t, f) { (this.handlers[t] ||= []).push(f); },
       focus() { globalThis.document.activeElement = e; },
       setPointerCapture() {}, releasePointerCapture() {},
       getBoundingClientRect() { return { left: 0, top: 0, width: 1440, height: 900 }; },
@@ -41,7 +41,7 @@ const doc = {
   activeElement: null,
   getElementById: el,
   addEventListener(t, f) { docHandlers[t] = f; },
-  querySelectorAll: () => [],
+  querySelectorAll: (selector) => selector === "#keys2 button[data-k]" ? [el("special")] : [el("special"), el("send")],
   documentElement: { requestFullscreen: async () => {} },
   fullscreenElement: null,
   exitFullscreen: async () => {},
@@ -75,9 +75,16 @@ intervals.forEach((fn) => fn());
 const keys = el("keys");
 doc.activeElement = keys;
 keys.value = "ls\n";
-keys.handlers.input();
+keys.handlers.input[0]();
 intervals.forEach((fn) => fn());
 await sleep(80);
+intervals.forEach((fn) => fn());
+await sleep(80);
+
+// Jalur kotak teks + tombol kirim: tombol kirim bukan tombol data-k.
+el("special").dataset.k = "0xff1b";
+el("txt").value = "ps aux";
+for (const fn of el("send").handlers.click) fn({});
 intervals.forEach((fn) => fn());
 await sleep(80);
 
@@ -105,7 +112,7 @@ async function verifyBatch(ct) {
     { name: "AES-GCM", iv: ct.slice(0, 12) }, aesKey, ct.slice(12)));
   for (const e of JSON.parse(plain).e) if (e[0] === "k" && e[1] === 1) keysyms.push(e[2]);
 }
-const expect = [108, 115, 0xff0d, 0xff0d];   // l, s, Enter(\n), Enter(keydown)
+const expect = [108, 115, 0xff0d, 112, 115, 32, 97, 117, 120, 0xff0d];   // l, s, Enter(\n), Enter(keydown)
 const ok = JSON.stringify(keysyms) === JSON.stringify(expect) && shaOk === posted.length;
 console.log("POST /i         :", posted.length, "batch, sha cocok", shaOk, "/", posted.length);
 console.log("keysyms terkirim:", keysyms.map((k) => k.toString(16)).join(" "));

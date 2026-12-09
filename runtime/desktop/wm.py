@@ -101,6 +101,7 @@ class Desktop:
         self.open_terminal(x=44, y=54, width=880, height=560)
         self.open_files(x=944, y=54, width=452, height=404)
         self.open_system(x=944, y=482, width=452, height=354)
+        self.focus(self._find("terminal"))
 
     # -- utilitas ---------------------------------------------------------
     def mark_dirty(self):

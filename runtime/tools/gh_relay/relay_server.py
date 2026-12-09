@@ -331,7 +331,6 @@ keys.addEventListener("beforeinput", (ev) => {
 });
 /* Jalur tombol khusus + keyboard fisik. */
 document.addEventListener("keydown", (ev) => {
-  lastKey = String(ev.key);
   if (document.activeElement === txt) return;   // ditangani #txt sendiri
   const printable = typeof ev.key === "string" && ev.key.length === 1;
   if (printable && document.activeElement === keys) return; // ditangani `input`
@@ -341,6 +340,7 @@ document.addEventListener("keydown", (ev) => {
   ev.preventDefault();
 }, true);
 document.addEventListener("keyup", (ev) => {
+  if (document.activeElement === txt) return;
   const printable = typeof ev.key === "string" && ev.key.length === 1;
   if (printable && document.activeElement === keys) return;
   const k = keysym(ev);
@@ -359,21 +359,20 @@ function sendText(withEnter) {
 $("send").addEventListener("mousedown", (ev) => ev.preventDefault());
 $("send").addEventListener("click", () => sendText(false));
 txt.addEventListener("keydown", (ev) => {
-  lastKey = "txt:" + ev.key;
   if (ev.key === "Enter") { sendText(true); ev.preventDefault(); }
 }, true);
 /* diagnostik: viewer melapor ke relay supaya bisa dicek dari sisi sandbox */
-let lastKey = "-", lastErr = "-";
+let lastErr = "-";
 window.addEventListener("error", (e) => { lastErr = String(e.message).slice(0, 80); });
 setInterval(() => {
   const body = JSON.stringify({
     kbd, ok: kirimOk, bad: kirimGagal, q: q.length, fp: fpText,
-    focusKeys: document.activeElement === keys, lastKey, lastErr,
+    focusKeys: document.activeElement === keys, lastErr,
     w: innerWidth, h: innerHeight, ua: (navigator.userAgent || "").slice(0, 70),
   });
   fetch("/d", { method: "POST", body, cache: "no-store" }).catch(() => {});
 }, 3000);
-document.querySelectorAll("#keys2 button").forEach((btn) => {
+document.querySelectorAll("#keys2 button[data-k]").forEach((btn) => {
   btn.addEventListener("mousedown", (ev) => ev.preventDefault());
   btn.addEventListener("click", () => {
     const ks = parseInt(btn.dataset.k, 16);
@@ -492,23 +491,29 @@ PENDING = []
 
 
 def input_flusher():
-    last = 0.0
+    # Satu blob aktif sampai bridge mengakuinya; jangan timpa input yang
+    # belum dibaca. Blob terenkripsi tidak bisa digabung oleh runner.
     while not STOP.is_set():
-        time.sleep(0.5)
         with LOCK:
-            if not PENDING:
-                continue
-            blob = PENDING[-1]
-            PENDING.clear()
-        busy = STATE["remaining"] < 300
-        if busy and time.time() - last < 6:
+            blob = PENDING[0] if PENDING else None
+        if blob is None:
+            STOP.wait(0.5)
             continue
-        if put_file("in.bin", blob, "input dari viewer"):
-            STATE["input_puts"] += 1
-            STATE["note"] = "input %d" % STATE["input_puts"]
-            last = time.time()
-        else:
-            STATE["note"] = "input gagal ditulis"
+        digest = hashlib.sha256(blob).hexdigest()
+        if not put_file("in.bin", blob, "input dari viewer"):
+            STATE["note"] = "input gagal ditulis; mencoba lagi"
+            STOP.wait(2)
+            continue
+        STATE["input_puts"] += 1
+        STATE["note"] = "menunggu konfirmasi input"
+        while not STOP.wait(0.8):
+            code, body, _ = get_file("ack.txt")
+            if code == 200 and body.decode("ascii", "ignore").strip() == digest:
+                with LOCK:
+                    if PENDING and PENDING[0] == blob:
+                        PENDING.pop(0)
+                STATE["note"] = "input diterapkan"
+                break
 
 
 def frame_poller():
