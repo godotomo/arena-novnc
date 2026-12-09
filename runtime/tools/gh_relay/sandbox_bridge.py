@@ -312,9 +312,13 @@ def main():
                             bridge.pointer(int(ev[1]), int(ev[2]), int(ev[3]))
                         elif ev[0] == "k":
                             bridge.key(bool(ev[1]), int(ev[2]))
-                    stats["inputs"] += len(payload.get("e", []))
+                    evs = payload.get("e", [])
+                    stats["inputs"] += len(evs)
                     active_until = time.time() + 20
-                    log("input diterapkan:", payload.get("e"))
+                    nk = sum(1 for e in evs if e[0] == "k" and e[1])
+                    np_ = sum(1 for e in evs if e[0] == "p")
+                    log("input diterapkan: %d event (%d tombol, %d pointer)"
+                        % (len(evs), nk, np_))
                 except Exception as exc:
                     log("input tidak bisa didekripsi (diabaikan):", exc)
 
