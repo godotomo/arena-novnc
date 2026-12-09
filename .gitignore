@@ -1,0 +1,11 @@
+# aset runtime & log (diunduh oleh runtime/setup.sh, tidak di-commit)
+runtime/vendor/
+runtime/log/
+
+# cache python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# preview lokal sementara
+*.pid

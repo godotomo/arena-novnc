@@ -1,0 +1,55 @@
+# Runtime desktop noVNC
+
+Implementasi yang benar-benar dijalankan di sandbox ini sebagai pengganti
+Langkah 1–4 `SKILL.md` (sandbox tidak punya paket X11 dan tidak bisa `apt`
+maupun mengunduh Chrome). Arsitektur dan jalur akses tetap sama seperti
+SKILL.md: **noVNC di browser → WebSocket :6080 → server RFB → "desktop"**.
+
+```
+browser  https://<port>-<sandboxId>.e2b.app/vnc.html?autoconnect=true&resize=scale&reconnect=true&reconnect_delay=2000&path=
+   │  WebSocket (wss via preview HTTPS)
+   ▼
+websockify 0.0.0.0:6080  ──--web──▶ vendor/novnc (noVNC 1.6.0)
+   │  TCP
+   ▼
+desktop/ (Python + Pillow) 127.0.0.1:5900
+   ├─ rfb.py        server RFB 3.8 (Raw + Tight/zlib)
+   ├─ wm.py         panel, jendela, fokus, drag, kursor
+   ├─ apps.py       Terminal, Files, Viewer, System
+   ├─ terminal.py   shell bash sungguhan lewat pty + parser ANSI
+   └─ ui.py         surface PIL + damage tile 64px
+```
+
+## Pakai
+
+```bash
+bash runtime/setup.sh     # pip: websockify, pillow, numpy, websockets
+                          # unduh noVNC v1.6.0 + font DejaVu (idempotent)
+bash runtime/start.sh     # websockify :6080 + server desktop :5900 + supervisor
+```
+
+Lalu buka preview port **6080** (root `/` akan redirect ke `vnc.html`).
+
+## Uji
+
+```bash
+python3 runtime/tools/rfb_probe.py --out /tmp/frame.png                 # langsung ke :5900
+python3 runtime/tools/ws_smoke.py  --out runtime/log/preview-ws.png     # jalur WebSocket (:6080)
+python3 runtime/tools/ws_smoke.py --click 220,14 --type $'uname -a\n'   # uji input
+```
+
+Hasil uji terakhir (2026-12-09): handshake RFB, ServerInit 1440x900, frame
+penuh ≈73 ms / ≈200 KB, ketikan per karakter ≈60 ms, drag jendela OK,
+navigasi Files + Viewer OK, HTTP `GET /vnc.html` 200 dan `GET /` 200.
+
+## Pintasan
+
+| Aksi | Cara |
+|---|---|
+| Buka terminal | tombol **Terminal** di panel, atau `Ctrl+Alt+T` |
+| Buka file manager | tombol **Files**, atau `Ctrl+Alt+F` |
+| Monitor resource | tombol **System** |
+| Pindah jendela | klik judul / taskbar di tengah panel |
+| Tutup / minimize | tombol × / – di judul jendela |
+| Scroll terminal | roda mouse |
+| Restart shell | Enter saat muncul "shell berhenti" |

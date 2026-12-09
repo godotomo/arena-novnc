@@ -4,6 +4,37 @@ Dokumentasi lengkap untuk memasang dan mengakses desktop grafis di sandbox (Debi
 
 ---
 
+## Status Eksekusi di Sandbox Ini (2026-12-09)
+
+SKILL.md sudah **dijalankan** di sandbox ini, tetapi Langkah 1–4 **tidak bisa
+dipakai apa adanya** karena lingkungannya berbeda dari prasyarat di atas:
+
+| Prasyarat SKILL.md | Kenyataan di sandbox ini |
+|---|---|
+| Debian 13 (trixie) | Debian 12 (bookworm), user `user`, 3.9 GB RAM |
+| `xvfb`, `x11vnc`, `novnc`, `websockify`, `scrot` sudah terpasang | **tidak ada satu pun**; `openbox`, `tint2`, `pcmanfm`, `xterm` juga tidak ada |
+| `apt-get` ke `deb.debian.org` (Langkah 1) | **diblokir** — hanya `pypi.org`, `registry.npmjs.org`, `github.com`, `codeload.github.com`, `api.github.com` yang terbuka |
+| Chrome dari `dl.google.com` (Langkah 2) | **diblokir**; aset rilis GitHub (`release-assets.githubusercontent.com`) juga diblokir |
+| `libX11`/`libgtk` di sistem | tidak ada, tidak ada `pkg-config`/`autoconf` (build Xorg dari source = puluhan dependensi) |
+
+Karena tidak ada X server dan tidak ada paket sistem yang bisa diunduh, desktop
+dijalankan sebagai **implementasi alternatif di dalam repo** (`runtime/`) yang
+mempertahankan bagian terpenting dari SKILL.md — **websockify di
+`0.0.0.0:6080` + noVNC di preview platform** — dengan server RFB 3.8, window
+manager, dan aplikasi yang ditulis sendiri memakai Python + Pillow.
+
+**Yang jalan sekarang:** desktop 1440x900 via noVNC, terminal `bash`
+sungguhan (pty, ANSI warna, resize), file manager (navigasi + buka file),
+viewer teks, monitor CPU/RAM/disk, panel + taskbar + jam, drag/fokus/tutup
+jendela, dan pintasan `Ctrl+Alt+T` / `Ctrl+Alt+F`.
+
+**Yang tidak tersedia:** X11/Xvfb, x11vnc, openbox, Chrome/Firefox
+(`dl.google.com` & CDN browser diblokir), dan Cloudflare Tunnel
+(`cloudflared` hanya tersedia sebagai aset rilis GitHub). Lihat
+`runtime/README.md` untuk detail dan cara uji.
+
+---
+
 ## Ringkasan Arsitektur
 
 ### Mode 1: Akses Internal (via E2B Preview)
@@ -535,6 +566,63 @@ Dengan named tunnel, URL tetap (mis. `desktop.example.com`) dan tidak berubah sa
 
 ---
 
+## Langkah 9: Runtime Alternatif yang Dipakai di Sini (`runtime/`)
+
+Karena Langkah 1–8 di atas butuh X11 + apt + Chrome (tidak tersedia di sandbox
+ini, lihat bagian *Status Eksekusi*), desktop dijalankan lewat runtime Python
+di repo. Bagian ini menggantikan Langkah 1–6; Langkah 7 (redirect) tetap
+dipakai dan Langkah 8 (cloudflared) tidak dipakai.
+
+### 9.1 Arsitektur
+
+```
+browser  https://<port>-<sandboxId>.e2b.app/  (redirect ke vnc.html?...&path=)
+   │  WebSocket lewat preview HTTPS
+   ▼
+websockify 0.13  0.0.0.0:6080  --web runtime/vendor/novnc --heartbeat=10
+   │  TCP
+   ▼
+desktop (Python) 127.0.0.1:5900   RFB 3.8, Raw + Tight(zlib)
+   ├─ wm.py       panel, jendela, fokus, drag, kursor
+   ├─ terminal.py bash via pty + parser ANSI
+   ├─ apps.py     Terminal / Files / Viewer / System
+   └─ ui.py       surface PIL + damage tile 64 px
+```
+
+### 9.2 Perintah
+
+```bash
+bash runtime/setup.sh    # pip (websockify, pillow, numpy, websockets)
+                         # + noVNC 1.6.0 (codeload github) + font DejaVu (wheel matplotlib)
+bash runtime/start.sh    # websockify :6080 + desktop :5900 + supervisor auto-restart
+```
+
+Lalu buka preview port **6080**: `https://<port>-<sandboxId>.e2b.app/`
+(otomatis redirect ke `vnc.html?autoconnect=true&resize=scale&reconnect=true&reconnect_delay=2000&path=`).
+
+### 9.3 Verifikasi (sudah dilakukan)
+
+| Uji | Alat | Hasil |
+|---|---|---|
+| HTTP statis | `curl` / `tools/ws_smoke.py` | `GET /vnc.html` 200, `GET /` 200 |
+| WebSocket → RFB | `tools/ws_smoke.py` | upgrade 101, `RFB 003.008`, security `[1,1]`, ServerInit `Sandbox Desktop 1440x900` |
+| Frame penuh | `tools/ws_smoke.py` | ≈200 KB, ≈73 ms lewat WebSocket |
+| Input | klik panel + ketik `echo ...; uname -sr; ls` | tampil di terminal |
+| Jendela | drag judul, fokus, taskbar | OK, tanpa artefak |
+| Files/Viewer | klik folder `runtime/` lalu `setup.sh` | daftar & isi file tampil |
+
+### 9.4 Batasan yang perlu diketahui
+
+- Tidak ada X11: tidak bisa menjalankan aplikasi GUI Linux (xterm, Chrome,
+  GTK/Qt). Yang tersedia hanya aplikasi bawaan runtime.
+- Tidak ada browser: `dl.google.com` dan CDN Chrome/Playwright diblokir.
+- Tidak ada `cloudflared`: akses dari internet publik hanya lewat preview
+  platform (port 6080), bukan `trycloudflare.com`.
+- Gambar dikirim sebagai Raw/Tight (bukan H.264); gerakan besar (drag jendela)
+  mengirim area seluas jendela — masih wajar untuk 1440x900.
+
+---
+
 ## Troubleshooting
 
 ### "reconfigure failed" / "libstartup-notification-1.so.0 not found"
@@ -635,8 +723,11 @@ File root mode 400. Jangan coba `mkdir ~/.config`. Gunakan `XDG_CONFIG_HOME=~/.x
 | Openbox | default Debian |
 | x11vnc | default Debian |
 | websockify | default Debian |
-| noVNC | default Debian |
-| Google Chrome | 159.0.8154.58 |
+| noVNC | default Debian (di sini: 1.6.0, `runtime/vendor/novnc`) |
+| Google Chrome | 159.0.8154.58 (tidak terpasang di sandbox ini) |
+| websockify (runtime) | 0.13.0 (PyPI) |
+| Python + Pillow (runtime) | 3.11.2 + 13.0.0 |
+| Server RFB (runtime) | `runtime/desktop/` (RFB 3.8, Raw + Tight/zlib) |
 
 ---
 
@@ -677,3 +768,4 @@ openbox --reconfigure
 | 2026-12-09 | Fix rootless Openbox: `XDG_DATA_DIRS`/`XDG_CONFIG_DIRS` + copy `rc.xml`; Chrome wrapper dibenahi agar tidak dangling |
 | 2026-12-09 | Chrome dibuka otomatis saat desktop start (`google-chrome --new-window about:blank &`) |
 | 2026-12-09 | Stabilitas tunnel: websockify `--heartbeat=10`, x11vnc `-shared`, cloudflared `--protocol http2 --edge-ip-version 4`, noVNC `reconnect=true&reconnect_delay=2000` |
+| 2026-12-09 | **Eksekusi di sandbox Debian 12 tanpa apt/X11**: Langkah 1–2 diblokir; dibuat runtime alternatif `runtime/` (websockify 0.0.0.0:6080 + server RFB 3.8 Python + noVNC 1.6.0 + WM/terminal/files/viewer) — terverifikasi lewat WebSocket & input |
