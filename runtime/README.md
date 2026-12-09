@@ -97,6 +97,27 @@ Sebabnya allowlist egress per-SNI: `api.trycloudflare.com` dan
 akan berfungsi kalau repo ini dijalankan di mesin dengan internet terbuka.
 Untuk akses dari luar di sandbox ini, pakai preview platform port 6080.
 
+## Tunnel apa pun tidak bisa (bukan cuma cloudflared)
+
+Egress sandbox hanya mengizinkan enam host: `pypi.org`, `registry.npmjs.org`,
+`github.com`, `codeload.github.com`, `api.github.com`, `files.pythonhosted.org`.
+Selain itu koneksi TCP boleh "connect" tapi datanya langsung di-reset, termasuk
+protokol tanpa TLS. Hasil uji:
+
+| Tujuan | Hasil |
+|---|---|
+| `cloudflared` -> `api.trycloudflare.com`, `*.argotunnel.com` | reset saat TLS (SNI tidak diizinkan) |
+| `ssh -R` -> `serveo.net:22` | `kex_exchange_identification: Connection reset` |
+| `ssh -R` -> `localhost.run:22` | `Connection closed by remote host` |
+| `bore.pub:7835` (TCP mentah) | `ConnectionResetError` setelah kirim data |
+| `http://example.com/` (port 80 polos) | `000` (diblokir) |
+| `pypi.org`, `api.github.com`, `registry.npmjs.org` | 200 |
+
+Artinya: ngrok, bore, frp, serveo, localhost.run, pinggy, tuns.sh — semuanya
+tidak akan jalan dari dalam sandbox. Akses publik harus lewat salah satu jalur
+di atas sandbox: panel Preview platform, pengaturan `allowPublicTraffic` pada
+sandbox, atau menjalankan runtime ini di mesin dengan internet terbuka.
+
 ## Pintasan
 
 | Aksi | Cara |
