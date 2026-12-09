@@ -426,34 +426,54 @@ def status_loop():
         put_file("status.json", json.dumps(info, indent=1).encode(), "status relay")
 
 
-def start_tunnel():
-    proc = subprocess.Popen(
-        ["/tmp/cloudflared", "tunnel", "--url", "http://127.0.0.1:%d" % PORT,
-         "--no-autoupdate", "--protocol", "http2", "--loglevel", "info"],
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
-    url = None
-    deadline = time.time() + 150
-    while time.time() < deadline:
-        line = proc.stdout.readline()
-        if not line:
-            if proc.poll() is not None:
-                log("cloudflared berhenti", proc.returncode)
+CF_LINES = []
+
+
+def start_tunnel(attempts=3):
+    """Nyalakan cloudflared quick tunnel, ambil URL-nya, simpan log untuk diagnosis."""
+    for attempt in range(1, attempts + 1):
+        log("cloudflared percobaan %d/%d" % (attempt, attempts))
+        proc = subprocess.Popen(
+            ["/tmp/cloudflared", "tunnel", "--url", "http://127.0.0.1:%d" % PORT,
+             "--no-autoupdate", "--protocol", "http2", "--loglevel", "info"],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+        url = None
+        deadline = time.time() + 90
+        while time.time() < deadline:
+            line = proc.stdout.readline()
+            if not line:
+                if proc.poll() is not None:
+                    log("cloudflared berhenti, rc=%s" % proc.returncode)
+                    break
+                time.sleep(0.05)
+                continue
+            log("[cf]", line.rstrip())
+            CF_LINES.append(line.rstrip())
+            if len(CF_LINES) > 200:
+                del CF_LINES[:100]
+            m = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", line)
+            if m:
+                url = m.group(0)
                 break
-            time.sleep(0.05)
-            continue
-        log("[cf]", line.rstrip())
-        m = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", line)
-        if m:
-            url = m.group(0)
-            break
+        if url:
+            def drain():
+                for line in proc.stdout:
+                    CF_LINES.append(line.rstrip())
+                    if len(CF_LINES) > 400:
+                        del CF_LINES[:200]
+                    if "ERR" in line:
+                        log("[cf]", line.rstrip())
 
-    def drain():
-        for line in proc.stdout:
-            if "ERR" in line or "error" in line:
-                log("[cf]", line.rstrip())
-
-    threading.Thread(target=drain, daemon=True).start()
-    return proc, url
+            threading.Thread(target=drain, daemon=True).start()
+            return proc, url
+        try:
+            proc.terminate()
+        except Exception:
+            pass
+        put_file("cf.log", ("\n".join(CF_LINES[-60:]) or "kosong").encode(),
+                 "log cloudflared gagal")
+        time.sleep(8)
+    return None, None
 
 
 def main():
@@ -476,7 +496,10 @@ def main():
     STATE["tunnel"] = url or ""
     if not url:
         log("tunnel gagal")
-        put_file("status.json", json.dumps({"error": "tunnel gagal"}).encode(), "status")
+        put_file("status.json", json.dumps({
+            "error": "tunnel gagal", "state": "gagal",
+            "detail": CF_LINES[-25:],
+        }, indent=1).encode(), "status gagal")
         return 3
     log("URL tunnel:", url)
     # self-test lewat tunnel (runner punya internet)
