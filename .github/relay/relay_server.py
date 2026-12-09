@@ -198,7 +198,7 @@ async function pumpFrame() {
     if (r.status === 200) {
       const s = parseInt(r.headers.get("x-seq") || "0", 10);
       const buf = await r.arrayBuffer();
-      if (s > seq) {
+      if (s > seq && buf.byteLength > 64) {
         seq = s;
         const blob = new Blob([buf], { type: "image/jpeg" });
         if (url) URL.revokeObjectURL(url);
@@ -341,7 +341,8 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:
                 frame, seq = STATE["frame"], STATE["seq"]
             if frame is None or seq <= after:
-                return self._send(204, b"", "application/octet-stream", {"X-Seq": str(seq)})
+                return self._send(200, b"", "application/octet-stream",
+                                  {"X-Seq": str(seq), "X-Empty": "1"})
             return self._send(200, frame, "image/jpeg", {"X-Seq": str(seq)})
         if path == "/h":
             with LOCK:
