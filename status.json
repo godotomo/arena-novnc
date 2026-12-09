@@ -1,11 +1,11 @@
 {
  "url": "https://storage-ddr-yearly-brunswick.trycloudflare.com",
- "seq": 5,
- "frames": 5,
- "polls": 5,
+ "seq": 32,
+ "frames": 32,
+ "polls": 32,
  "not_modified": 0,
  "input_puts": 0,
- "remaining": 4992,
- "note": "frame 5 (52485 B)",
- "uptime": 43
+ "remaining": 4964,
+ "note": "frame 32 (52423 B)",
+ "uptime": 64
 }
