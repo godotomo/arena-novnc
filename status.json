@@ -1,11 +1,1 @@
-{
- "url": "https://storage-ddr-yearly-brunswick.trycloudflare.com",
- "seq": 112,
- "frames": 112,
- "polls": 112,
- "not_modified": 0,
- "input_puts": 0,
- "remaining": 4881,
- "note": "frame 112 (56903 B)",
- "uptime": 128
-}
+{"error": "tunnel gagal"}
