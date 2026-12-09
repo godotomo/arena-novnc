@@ -15,6 +15,7 @@ Kuota: pembacaan frame memakai ETag sehingga respons 304 (tidak berubah)
 tidak memakan kuota. Saat kuota menipis, interval poll otomatis melambat.
 """
 import base64
+import hashlib
 import json
 import os
 import re
@@ -36,6 +37,7 @@ API = "https://api.github.com"
 STOP = threading.Event()
 STATE = {"frame": None, "seq": 0, "frame_at": 0.0, "remaining": 5000,
          "polls": 0, "hits": 0, "304": 0, "input_puts": 0, "last_viewer": 0.0,
+         "bad_input": 0,
          "tunnel": "", "started": time.time(), "note": "booting"}
 SHAS = {}
 LOCK = threading.Lock()
@@ -151,6 +153,7 @@ VIEWER = r"""<!doctype html>
 <div id="bar">
   <span id="dot"></span><b id="state">menyambung…</b>
   <span class="sep">|</span><span id="stats">–</span>
+  <span class="sep">|</span><span id="fp">kunci …</span>
   <span class="sep">|</span><button id="kbd">keyboard</button>
   <button id="full">layar penuh</button>
 </div>
@@ -180,6 +183,9 @@ if (hex && hex.length >= 32) {
 }
 let cryptoKey = null;
 if (KEY) {
+  crypto.subtle.digest("SHA-256", KEY).then((d) => {
+    $("fp").textContent = "kunci " + hexOf(d).slice(0, 8);
+  });
   crypto.subtle.importKey("raw", KEY, "AES-GCM", false, ["encrypt", "decrypt"])
     .then((k) => { cryptoKey = k; }).catch(() => {});
 } else {
@@ -230,15 +236,26 @@ async function pumpFrame() {
 
 /* ---------------- input ---------------- */
 const q = [];
-let inflight = false;
+let inflight = false, kirimOk = 0, kirimGagal = 0;
+const hexOf = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 async function flush() {
   if (inflight || !q.length || !cryptoKey) return;
   inflight = true;
   const batch = q.splice(0, q.length);
   try {
     const body = await enc({ e: batch });
-    await fetch("/i", { method: "POST", body, cache: "no-store" });
-  } catch (e) { q.unshift(...batch); }
+    if (body) {
+      const sha = hexOf(await crypto.subtle.digest("SHA-256", body));
+      const r = await fetch("/i", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sha, b64: btoa(String.fromCharCode(...body)) }),
+        cache: "no-store",
+      });
+      if (r.status !== 202) { q.unshift(...batch); kirimGagal++; }
+      else kirimOk += batch.length;
+    }
+  } catch (e) { q.unshift(...batch); kirimGagal++; }
   inflight = false;
 }
 setInterval(flush, 260);
@@ -349,6 +366,7 @@ setInterval(() => {
   const kbps = frames ? Math.round(bytes / 1024 / Math.max(secs, 1)) : 0;
   const age = lastFrameAt ? Math.round((Date.now() - lastFrameAt) / 100) / 10 : null;
   stats.textContent = "frame " + frames + " · " + (kbps) + " KB/s · tombol " + kbd +
+    " · terkirim " + kirimOk + (kirimGagal ? " · gagal " + kirimGagal : "") +
     (age !== null ? " · umur " + age + "s" : "") + (q.length ? " · antre " + q.length : "");
   if (lastFrameAt && Date.now() - lastFrameAt > 12000) {
     dot.className = ""; stateEl.textContent = "menunggu…";
@@ -415,10 +433,19 @@ class Handler(BaseHTTPRequestHandler):
         body = self.rfile.read(length) if length else b""
         if path == "/i":
             STATE["last_viewer"] = time.time()
-            if body:
-                with LOCK:
-                    PENDING.append(body)
-            return self._send(202, b"ok")
+            try:
+                env = json.loads(body or b"{}")
+                raw = base64.b64decode(env.get("b64") or "", validate=True)
+                good = raw and hashlib.sha256(raw).hexdigest() == env.get("sha")
+            except Exception as exc:
+                log("input rusak:", exc)
+                raw, good = b"", False
+            if not good:
+                STATE["bad_input"] = STATE.get("bad_input", 0) + 1
+                return self._send(409, b'{"error":"sha"}', "application/json")
+            with LOCK:
+                PENDING.append(raw)
+            return self._send(202, b'{"ok":1}', "application/json")
         return self._send(404, b"tidak ada")
 
 
