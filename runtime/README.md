@@ -47,6 +47,31 @@ Hasil uji terakhir (2026-12-09): handshake RFB, ServerInit 1440x900, frame
 penuh ≈73 ms / ≈200 KB, ketikan per karakter ≈60 ms, drag jendela OK,
 navigasi Files + Viewer OK, HTTP `GET /vnc.html` 200 dan `GET /` 200.
 
+## 403 "Missing traffic access token"
+
+Sandbox ini memakai **private traffic** di E2B: URL preview hanya melayani
+request yang membawa header `e2b-traffic-access-token`, dan browser tidak bisa
+menyetel header untuk navigasi biasa **maupun** WebSocket. Jadi membuka
+`https://6080-<sandboxId>.e2b.app` langsung di tab selalu 403. Tokennya juga
+tidak ada di dalam sandbox (sudah dicek: env, `/run/e2b/*`, binary `envd`),
+karena dibuat E2B dari `HMAC(seed, "sandbox-traffic-" + id)`.
+
+Dua cara yang berfungsi:
+
+1. **Panel Preview di Arena** — platform menyuntikkan header-nya, jadi tidak 403.
+2. **Proxy lokal** (`tools/e2b-preview-proxy.py`, stdlib saja) bila Anda punya
+   token dari platform/SDK:
+
+   ```bash
+   export E2B_SANDBOX_ID=<sandboxId>
+   export E2B_TRAFFIC_ACCESS_TOKEN=<token>
+   python3 runtime/tools/e2b-preview-proxy.py --port 8080
+   # buka http://127.0.0.1:8080/vnc.html?autoconnect=true&resize=scale&reconnect=true&reconnect_delay=2000&path=
+   ```
+
+   Sudah diuji di sandbox: HTTP 200 dan WebSocket RFB `PASS` lewat proxy
+   (memakai websockify lokal sebagai target, mode `--plain`).
+
 ## Cloudflared (akses publik)
 
 ```bash

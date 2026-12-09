@@ -659,6 +659,10 @@ internet terbuka (laptop/VPS/sandbox lain tanpa allowlist). Di sana
 - Tidak ada X11: tidak bisa menjalankan aplikasi GUI Linux (xterm, Chrome,
   GTK/Qt). Yang tersedia hanya aplikasi bawaan runtime.
 - Tidak ada browser: `dl.google.com` dan CDN Chrome/Playwright diblokir.
+- Preview platform memakai **private traffic** E2B: URL harus dibuka lewat
+  panel Preview (header `e2b-traffic-access-token` disuntikkan platform).
+  Membuka URL mentah di tab browser selalu 403; lihat `runtime/README.md`
+  (tersedia `runtime/tools/e2b-preview-proxy.py` untuk proxy lokal).
 - `cloudflared` terpasang, tetapi egress sandbox memblokir
   `api.trycloudflare.com`/`*.argotunnel.com` (lihat 9.5), sehingga akses dari
   internet publik hanya lewat preview platform (port 6080).
