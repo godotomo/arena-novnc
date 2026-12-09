@@ -8,6 +8,11 @@ on:
         required: false
         default: "60"
 
+      probe:
+        description: "Uji input terenkripsi melalui tunnel"
+        required: false
+        default: "0"
+
 permissions:
   contents: write
 
@@ -36,4 +41,5 @@ jobs:
           RELAY_TOKEN: ${{ github.token }}
           RELAY_BRANCH: bus
           RELAY_MINUTES: ${{ inputs.minutes }}
+          RELAY_PROBE: ${{ inputs.probe }}
         run: python3 .github/relay/relay_server.py

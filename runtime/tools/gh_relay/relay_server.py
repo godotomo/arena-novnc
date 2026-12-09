@@ -500,6 +500,8 @@ def input_flusher():
             STOP.wait(0.5)
             continue
         digest = hashlib.sha256(blob).hexdigest()
+        STATE["input_digest"] = digest
+        STATE["input_queue"] = len(PENDING)
         if not put_file("in.bin", blob, "input dari viewer"):
             STATE["note"] = "input gagal ditulis; mencoba lagi"
             STOP.wait(2)
@@ -508,7 +510,9 @@ def input_flusher():
         STATE["note"] = "menunggu konfirmasi input"
         while not STOP.wait(0.8):
             code, body, _ = get_file("ack.txt")
-            if code == 200 and body.decode("ascii", "ignore").strip() == digest:
+            STATE["ack_http"] = code
+            STATE["ack_digest"] = body.decode("ascii", "ignore").strip()[:64] if code == 200 else ""
+            if code == 200 and STATE["ack_digest"] == digest:
                 with LOCK:
                     if PENDING and PENDING[0] == blob:
                         PENDING.pop(0)
@@ -550,6 +554,9 @@ def status_loop():
             "not_modified": STATE["304"], "input_puts": STATE["input_puts"],
             "remaining": STATE["remaining"], "note": STATE["note"],
             "bad_input": STATE.get("bad_input", 0),
+            "input_digest": STATE.get("input_digest"), "ack_digest": STATE.get("ack_digest"),
+            "ack_http": STATE.get("ack_http"), "input_queue": len(PENDING),
+            "probe": STATE.get("probe"),
             "viewer": STATE.get("viewer"),
             "uptime": round(time.time() - STATE["started"]),
         }
@@ -649,6 +656,18 @@ def main():
         "minutes": MINUTES,
     }, indent=1).encode(), "status relay")
     log("self-test:", ok)
+    if ok and os.environ.get("RELAY_PROBE") == "1":
+        code, envelope, _ = get_file("probe.json")
+        if code == 200:
+            try:
+                req = urllib.request.Request(url + "/i", data=envelope,
+                    headers={"Content-Type": "application/json"}, method="POST")
+                with urllib.request.urlopen(req, timeout=20) as response:
+                    STATE["probe"] = "HTTP %d" % response.status
+            except Exception as exc:
+                STATE["probe"] = "gagal: " + type(exc).__name__
+        else:
+            STATE["probe"] = "fixture HTTP %d" % code
 
     deadline = time.time() + MINUTES * 60
     while time.time() < deadline and proc.poll() is None:
